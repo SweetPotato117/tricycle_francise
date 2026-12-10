@@ -13,6 +13,7 @@
       "status": 307,
       "headers": { "Location": "/rider/index.html" }
     },
+    { "src": "/favicon\\.ico", "dest": "/assets/Reina_Mercedes,Isabela.svg" },
     { "src": "/", "dest": "/api/index.php" },
     { "handle": "filesystem" },
     { "src": "/.*", "dest": "/api/index.php" }
