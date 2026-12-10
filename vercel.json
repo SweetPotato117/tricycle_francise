@@ -1,25 +1,20 @@
 {
+  "buildCommand": "bash scripts/vercel-static.sh",
+  "outputDirectory": "public",
   "functions": {
     "api/index.php": {
-      "runtime": "vercel-php@0.9.0"
+      "runtime": "vercel-php@0.9.0",
+      "excludeFiles": "public/**"
     }
   },
   "routes": [
     {
-      "src": "/((?:admin|controllers|rider)/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.php)",
-      "dest": "/api/index.php"
+      "src": "/rider/?",
+      "status": 307,
+      "headers": { "Location": "/rider/index.html" }
     },
-    {
-      "src": "/",
-      "dest": "/index.html"
-    },
-    {
-      "src": "/(index\\.html|(?:assets|admin|rider)/[A-Za-z0-9_./-]+\\.(?:html|css|js|png|jpg|jpeg|svg|gif|webp|ico|woff2?|ttf))",
-      "dest": "/$1"
-    },
-    {
-      "src": "/.*",
-      "status": 404
-    }
+    { "src": "/", "dest": "/api/index.php" },
+    { "handle": "filesystem" },
+    { "src": "/.*", "dest": "/api/index.php" }
   ]
 }
