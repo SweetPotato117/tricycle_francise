@@ -1,10 +1,14 @@
 <?php
-session_start();
 header('Content-Type: application/json; charset=utf-8');
 
 $modelsPath = __DIR__ . '/../models';
 set_include_path($modelsPath . PATH_SEPARATOR . get_include_path());
 require_once $modelsPath . '/functions.php';
+require_once $modelsPath . '/admin_access.php';
+
+requireAdmin($conn);
+requireAppMethod(['GET', 'POST']);
+
 require_once $modelsPath . '/franchise_dates.php';
 require_once $modelsPath . '/notifications.php';
 require_once $modelsPath . '/notification_triggers.php';
@@ -102,7 +106,8 @@ try {
 		$payload['receipt_confirmed_at'] = null;
 		$payload['receipt_confirmed_by'] = null;
 		$payload['receipt_photo'] = saveDataUrlUpload($data['receiptDataUrl'] ?? '', 'receipt');
-		if ($payload['receipt_photo']) $payload['receipt_submitted_at'] = date('Y-m-d H:i:s');
+		if (!$payload['receipt_photo']) respond(['success' => false, 'message' => 'Attach a valid payment receipt.'], 422);
+		$payload['receipt_submitted_at'] = date('Y-m-d H:i:s');
 		$id = insertSomething('renewals', $payload);
 		respond(['success' => true, 'id' => $id], 201);
 	}
@@ -120,9 +125,10 @@ try {
 		respond(['success' => true]);
 	}
 	if ($action === 'confirm' && $id) {
-		$renewal = getRecord('renewals', 'renewal_id = ?', [$id]);
-		if (!$renewal) respond(['success' => false, 'message' => 'Renewal not found.'], 404);
-		$confirmedBy = $_SESSION['admin_id'] ?? null;
+		$renewal = getRecord('renewals', 'renewal_id = ? AND receipt_status = ?', [$id, 'Submitted']);
+		if (!$renewal) respond(['success' => false, 'message' => 'Submitted renewal not found.'], 404);
+		if (empty($renewal['receipt_photo'])) respond(['success' => false, 'message' => 'Attach a valid payment receipt before confirming.'], 422);
+		$confirmedBy = (int) $_SESSION['admin_id'];
 		updateRecord('renewals', ['receipt_status' => 'Confirmed', 'receipt_confirmed_at' => date('Y-m-d H:i:s'), 'receipt_confirmed_by' => $confirmedBy], 'renewal_id = ?', [$id]);
 		updateRecord('franchises', [
 			'issue_date' => $renewal['renewal_date'],
@@ -146,7 +152,7 @@ try {
 	if ($action === 'reject' && $id) {
 		$renewal = getRecord('renewals', 'renewal_id = ? AND receipt_status = ?', [$id, 'Submitted']);
 		if (!$renewal) respond(['success' => false, 'message' => 'Submitted renewal not found.'], 404);
-		$confirmedBy = $_SESSION['admin_id'] ?? null;
+		$confirmedBy = (int) $_SESSION['admin_id'];
 		updateRecord('renewals', ['receipt_status' => 'Rejected', 'receipt_confirmed_at' => date('Y-m-d H:i:s'), 'receipt_confirmed_by' => $confirmedBy], 'renewal_id = ?', [$id]);
 		$franchise = getRecord('franchises', 'franchise_id = ?', [(int) $renewal['franchise_id']]);
 		$reason = trim($data['reason'] ?? 'Please contact the admin team for assistance.');

@@ -1,10 +1,14 @@
 <?php
-session_start();
 header('Content-Type: application/json; charset=utf-8');
 
 $modelsPath = __DIR__ . '/../models';
 set_include_path($modelsPath . PATH_SEPARATOR . get_include_path());
 require_once $modelsPath . '/functions.php';
+require_once $modelsPath . '/admin_access.php';
+
+requireAdmin($conn);
+requireAppMethod(['GET', 'POST']);
+
 require_once $modelsPath . '/notifications.php';
 require_once $modelsPath . '/notification_triggers.php';
 require_once $modelsPath . '/upload.php';
@@ -34,19 +38,9 @@ function currentAdminId()
 	return (int) ($_SESSION['admin_id'] ?? 0);
 }
 
-function currentAdminEmail()
-{
-	$admin = getRecord('admins', 'admin_id = ?', [currentAdminId()]);
-	return strtolower(trim((string) ($admin['email'] ?? $_SESSION['admin_email'] ?? '')));
-}
-
 function isSuperAdmin()
 {
-	if (trim((string) ($_SESSION['admin_role'] ?? '')) === 'Super Admin') return true;
-	$adminId = currentAdminId();
-	if (!$adminId) return false;
-	$admin = getRecord('admins', 'admin_id = ? AND status = ?', [$adminId, 'Active']);
-	return trim((string) ($admin['role'] ?? '')) === 'Super Admin';
+	return $_SESSION['admin_role'] === 'Super Admin';
 }
 
 function ensureDriverOwnershipColumn()
@@ -187,7 +181,6 @@ try {
 		ensureDriverOwnershipColumn();
 		ensureDriverLicenseBackColumn();
 		$adminId = currentAdminId();
-		if (!$adminId) respond(['success' => false, 'message' => 'Admin session required.'], 401);
 		$payload = driverPayload($data);
 		if (!isSuperAdmin()) {
 			$duplicate = getRecord('drivers', 'admin_id = ? AND (LOWER(full_name) = LOWER(?) OR contact_number = ?)', [$adminId, $payload['full_name'], $payload['contact_number']]);

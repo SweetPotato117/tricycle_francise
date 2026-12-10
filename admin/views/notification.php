@@ -1,6 +1,8 @@
+<?php if (!defined('TRICYCLE_ADMIN_VIEW')) { http_response_code(404); exit; } ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<?php require __DIR__ . '/head.php'; ?>
 <meta charset="UTF-8">
 <title>Tricycle Franchise — Notifications</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,7 +17,7 @@
 <div class="app">
 
   <!-- ===== SIDEBAR ===== -->
-  <aside class="sidebar" id="sidebar">
+  <aside class="sidebar" id="sidebar" role="navigation" aria-label="Admin navigation">
     <div class="brand">
       Reina Mercedes TODA Management System
     </div>
@@ -49,7 +51,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M22 6l-10 7L2 6"/></svg>
         Renewals
       </a></li>
-      <li><a href="notification.html" class="nav-link active">
+      <li><a href="notification.html" class="nav-link active" aria-current="page">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         Notifications
         <span class="nav-badge notification-count">0</span>
@@ -67,7 +69,7 @@
     </div>
   </aside>
 
-  <div class="drawer-overlay" id="drawerOverlay"></div>
+  <div class="drawer-overlay" id="drawerOverlay" aria-hidden="true"></div>
 
   <!-- ===== MAIN ===== -->
   <main class="main">
@@ -84,7 +86,7 @@
     <!-- mobile topbar -->
     <div class="mobile-topbar">
       <div class="left">
-        <button class="hamburger-btn" id="hamburgerBtn" aria-label="Open menu">
+        <button type="button" class="hamburger-btn" id="hamburgerBtn" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false" aria-haspopup="dialog">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
         <h1>Notifications</h1>
@@ -136,19 +138,19 @@
 
     <!-- toolbar: filters + search + mark all read -->
     <div class="toolbar">
-      <div class="filter-tabs" id="filterTabs">
-        <button class="filter-tab active" data-filter="All">All <span class="tab-count" id="countAll">0</span></button>
-        <button class="filter-tab" data-filter="Unread">Unread <span class="tab-count" id="countUnread">0</span></button>
-        <button class="filter-tab" data-filter="Admin">Login Alerts <span class="tab-count" id="countAdmin">0</span></button>
-        <button class="filter-tab" data-filter="Renewal">Renewals <span class="tab-count" id="countRenewal">0</span></button>
-        <button class="filter-tab" data-filter="Franchise">Franchise <span class="tab-count" id="countFranchise">0</span></button>
-        <button class="filter-tab" data-filter="Tricycle">Tricycle <span class="tab-count" id="countTricycle">0</span></button>
-        <button class="filter-tab" data-filter="Driver">Driver <span class="tab-count" id="countDriver">0</span></button>
+      <div class="filter-tabs" id="filterTabs" role="group" aria-label="Notification type">
+        <button class="filter-tab active" aria-pressed="true" data-filter="All">All <span class="tab-count" id="countAll">0</span></button>
+        <button class="filter-tab" aria-pressed="false" data-filter="Unread">Unread <span class="tab-count" id="countUnread">0</span></button>
+        <button class="filter-tab" aria-pressed="false" data-filter="Admin">Login Alerts <span class="tab-count" id="countAdmin">0</span></button>
+        <button class="filter-tab" aria-pressed="false" data-filter="Renewal">Renewals <span class="tab-count" id="countRenewal">0</span></button>
+        <button class="filter-tab" aria-pressed="false" data-filter="Franchise">Franchise <span class="tab-count" id="countFranchise">0</span></button>
+        <button class="filter-tab" aria-pressed="false" data-filter="Tricycle">Tricycle <span class="tab-count" id="countTricycle">0</span></button>
+        <button class="filter-tab" aria-pressed="false" data-filter="Driver">Driver <span class="tab-count" id="countDriver">0</span></button>
       </div>
       <div class="toolbar-right">
         <div class="search-box">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="text" id="searchInput" placeholder="Search notifications...">
+          <input type="text" id="searchInput" aria-label="Search notifications" placeholder="Search notifications...">
         </div>
         <button class="mark-all-btn" id="markAllBtn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -182,7 +184,7 @@
 </div>
 
 <!-- mobile bottom nav -->
-<nav class="bottom-nav">
+<nav class="bottom-nav" aria-label="Quick navigation">
   <a href="dashboard.html" class="bn-item">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
     Dashboard
@@ -197,13 +199,13 @@
   </a>
   <a href="pending.html" class="bn-item">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-    Pending Registrations
+    Pending
   </a>
   <a href="franchise_management.html" class="bn-item">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
     Franchise
   </a>
-  <a href="notification.html" class="bn-item active">
+  <a href="notification.html" class="bn-item active" aria-current="page">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
     Alerts
     <span class="bn-badge" id="bnBadge">0</span>
@@ -235,5 +237,6 @@
 
   <script src="js/notification.js"></script>
   <script src="../assets/official-header.js?v=20261020-header-bg" defer></script>
+  <script src="js/navigation.js" defer></script>
 </body>
 </html>

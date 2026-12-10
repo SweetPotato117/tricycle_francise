@@ -1,9 +1,13 @@
 <?php
-session_start();
 header('Content-Type: application/json; charset=utf-8');
 
 $modelsPath = __DIR__ . '/../models';
 require_once $modelsPath . '/functions.php';
+require_once $modelsPath . '/admin_access.php';
+
+requireAdmin($conn);
+requireAppMethod(['GET', 'POST']);
+
 require_once $modelsPath . '/franchise_dates.php';
 require_once $modelsPath . '/notifications.php';
 require_once $modelsPath . '/notification_triggers.php';
@@ -309,6 +313,5 @@ try {
 	respond(['success' => false, 'message' => 'Invalid request.'], 400);
 } catch (Throwable $error) {
 	error_log('Franchise management error: ' . $error->getMessage());
-	error_log('Franchise management error: ' . $error->getMessage());
-	respond(['success' => false, 'message' => $error->getMessage()], 500);
+	respond(['success' => false, 'message' => 'Unable to process the franchise request.'], 500);
 }

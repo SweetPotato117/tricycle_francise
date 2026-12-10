@@ -1,14 +1,18 @@
 <?php
-require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../models/functions.php';
+require_once __DIR__ . '/../models/admin_access.php';
+
+requireAdmin($conn);
+requireAppMethod(['POST']);
 
 $sheetPassword = $_POST['sheet_password'] ?? null;
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !is_string($sheetPassword) || strlen($sheetPassword) < 8) {
+if (!is_string($sheetPassword) || strlen($sheetPassword) < 8) {
     http_response_code(400);
     header('Content-Type: text/plain; charset=utf-8');
     exit('A sheet password of at least 8 characters is required.');
 }
 
-require_once __DIR__ . '/../models/functions.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 
 function reportDateRange($type, $value)
 {

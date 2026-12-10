@@ -20,15 +20,6 @@
     }
   }
 
-  /* ---------- drawer (mobile sidebar) ---------- */
-  const sidebar = document.getElementById('sidebar');
-  const overlay = document.getElementById('drawerOverlay');
-  const hamburgerBtn = document.getElementById('hamburgerBtn');
-  function openDrawer() { sidebar.classList.add('open'); overlay.classList.add('open'); }
-  function closeDrawer() { sidebar.classList.remove('open'); overlay.classList.remove('open'); }
-  hamburgerBtn.addEventListener('click', openDrawer);
-  overlay.addEventListener('click', closeDrawer);
-
   /* ---------- data loaded from the drivers tables ---------- */
   const driverApi = '../controllers/driver_management.php';
   let drivers = [];
@@ -171,17 +162,17 @@
       tr.innerHTML = `
         <td>
           <div class="driver-cell">
-            <div class="avatar">${initials(d.name)}</div>
+            <div class="avatar">${escapeAdminHtml(initials(d.name))}</div>
             <div>
-              <div class="driver-name">${d.name}</div>
-              <div class="driver-sub">${d.gender}, ${d.age} yrs</div>
+              <div class="driver-name">${escapeAdminHtml(d.name)}</div>
+              <div class="driver-sub">${escapeAdminHtml(d.gender)}, ${d.age} yrs</div>
             </div>
           </div>
         </td>
-        <td>${d.contact}</td>
-        <td>${d.age} / ${d.gender}</td>
-        <td>${d.tricycle}</td>
-        <td><span class="status-pill ${statusPillClass(d.status)}">${d.status}</span></td>
+        <td>${escapeAdminHtml(d.contact)}</td>
+        <td>${d.age} / ${escapeAdminHtml(d.gender)}</td>
+        <td>${escapeAdminHtml(d.tricycle)}</td>
+        <td><span class="status-pill ${statusPillClass(d.status)}">${escapeAdminHtml(d.status)}</span></td>
         <td class="actions-cell">${actionButtons}</td>
       `;
       tableBody.appendChild(tr);
@@ -348,7 +339,7 @@
     const d = drivers.find(x => x.id === id);
     if (!d) return;
     document.getElementById('vFullName').textContent = d.name;
-    document.getElementById('vStatus').innerHTML = `<span class="status-pill ${statusPillClass(d.status)}">${d.status}</span>`;
+    document.getElementById('vStatus').innerHTML = `<span class="status-pill ${statusPillClass(d.status)}">${escapeAdminHtml(d.status)}</span>`;
     document.getElementById('vContact').textContent = d.contact;
     document.getElementById('vAgeGender').textContent = `${d.age} yrs, ${d.gender}`;
     document.getElementById('vTricycle').textContent = d.tricycle;

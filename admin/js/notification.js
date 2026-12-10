@@ -1,15 +1,9 @@
-  /* ---------- drawer (mobile sidebar) ---------- */
-  const sidebar = document.getElementById('sidebar');
-  const overlay = document.getElementById('drawerOverlay');
-  const hamburgerBtn = document.getElementById('hamburgerBtn');
-  function openDrawer() { sidebar.classList.add('open'); overlay.classList.add('open'); }
-  function closeDrawer() { sidebar.classList.remove('open'); overlay.classList.remove('open'); }
-  hamburgerBtn.addEventListener('click', openDrawer);
-  overlay.addEventListener('click', closeDrawer);
-
   /* ---------- data loaded from the `notifications` table ---------- */
   const notificationApi = '../controllers/notification.php';
   let notifications = [];
+  const notificationSound = new Audio('../assets/notification_sound.mp3');
+  let knownNotificationIds = new Set();
+  let notificationSoundUnlocked = false;
 
   const notifList = document.getElementById('notifList');
   const emptyState = document.getElementById('emptyState');
@@ -39,14 +33,40 @@
     return result;
   }
 
-  async function loadNotifications() {
+  function unlockNotificationSound() {
+    if (notificationSoundUnlocked) return;
+
+    notificationSound.volume = 0;
+    notificationSound.play().then(() => {
+      notificationSound.pause();
+      notificationSound.currentTime = 0;
+      notificationSound.volume = 1;
+      notificationSoundUnlocked = true;
+    }).catch(() => {
+      // The browser may still require a later user gesture.
+    });
+  }
+
+  function playNotificationSound() {
+    notificationSound.currentTime = 0;
+    notificationSound.play().catch((error) => {
+      console.warn('Unable to play notification sound.', error);
+    });
+  }
+
+  async function loadNotifications({ announceNew = false } = {}) {
     try {
       const response = await fetch(notificationApi, { cache: 'no-store' });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || 'Unable to load notifications.');
+      const newUnreadNotifications = announceNew
+        ? result.notifications.filter(notification => !notification.isRead && !knownNotificationIds.has(notification.id))
+        : [];
       notifications = result.notifications;
+      knownNotificationIds = new Set(notifications.map(notification => notification.id));
       updateStats();
       render();
+      if (newUnreadNotifications.length) playNotificationSound();
     } catch (error) {
       emptyState.classList.remove('hidden');
       emptyState.querySelector('div').textContent = error.message;
@@ -173,18 +193,18 @@
       const item = document.createElement('div');
       item.className = `notif-item ${n.isRead ? '' : 'unread'}`;
       item.innerHTML = `
-        <div class="notif-icon severity-${n.severity}">${severityIcon(n.severity)}</div>
+        <div class="notif-icon severity-${escapeAdminHtml(n.severity)}">${severityIcon(n.severity)}</div>
         <div class="notif-body">
           <div class="notif-top-row">
             <div class="notif-title-row">
               ${n.isRead ? '' : '<span class="unread-dot"></span>'}
-              <span class="notif-title">${n.title}</span>
+              <span class="notif-title">${escapeAdminHtml(n.title)}</span>
             </div>
             <span class="notif-time">${timeAgo(n.createdAt)}</span>
           </div>
-          <div class="notif-message">${n.message}</div>
+          <div class="notif-message">${escapeAdminHtml(n.message)}</div>
           <div class="notif-meta-row">
-            <span class="type-tag ${typeTagClass(n.type)}">${n.type}</span>
+            <span class="type-tag ${typeTagClass(n.type)}">${escapeAdminHtml(n.type)}</span>
           </div>
         </div>
         <div class="notif-actions">
@@ -260,6 +280,9 @@
 
   /* ---------- init ---------- */
   loadNotifications();
+  document.addEventListener('pointerdown', unlockNotificationSound, { once: true });
+  document.addEventListener('keydown', unlockNotificationSound, { once: true });
+  setInterval(() => loadNotifications({ announceNew: true }), 15000);
   fetch('../controllers/pending.php', { credentials: 'same-origin' }).then(response => response.json()).then(result => {
     const count = (result.groups || []).flatMap(group => group.requests || []).filter(request => request.status === 'Pending').length;
     const badge = document.getElementById('navBadge');

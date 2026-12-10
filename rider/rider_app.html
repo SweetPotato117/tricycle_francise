@@ -6,7 +6,7 @@
 <title>Franchise Manager</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../rider/css/rider_app.css?v=20261118-renewal-records">
+<link rel="stylesheet" href="css/rider_app.css?v=20261211-portal">
 
 
 </head>
@@ -14,46 +14,26 @@
 
 <!-- ============ LOGIN ============ -->
 <div class="login-screen" id="login-screen">
-  <div class="login-progress rider-hidden" id="login-progress" role="status" aria-live="polite" aria-hidden="true">
-    <div class="login-progress-card">
-      <span class="login-progress-spinner" aria-hidden="true"></span>
-      <p class="login-progress-message">Login successful!</p>
-      <p class="login-progress-detail">Opening your account…</p>
-    </div>
-  </div>
-
   <section class="login-hero" aria-label="Franchise Manager">
-    <div class="login-hero-orbit login-hero-orbit-one"></div>
-    <div class="login-hero-orbit login-hero-orbit-two"></div>
     <div class="login-hero-content">
-      <div class="login-brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="16" cy="46" r="7"/><circle cx="48" cy="46" r="7"/>
-          <path d="M16 46 26 24h14l8 22M26 24l-4-10h-8M40 24l4 10h12"/>
-          <path d="M28 34h13M31 24l-3 10"/>
-        </svg>
+      <img class="login-brand-mark" src="../assets/Reina_Mercedes,Isabela.svg" alt="" width="56" height="56">
+      <div>
+        <span class="login-hero-eyebrow">Reina Mercedes · Isabela</span>
+        <h1>Franchise Manager</h1>
       </div>
-      <span class="login-hero-eyebrow">Reina Mercedes · Isabela</span>
-      <h1>Franchise Manager</h1>
-      <p>One place to manage your franchise, drivers, and tricycle units.</p>
-      <div class="login-hero-dots" aria-hidden="true"><span></span><span></span><span></span></div>
     </div>
-    <div class="login-hero-road" aria-hidden="true"><span></span></div>
   </section>
 
   <div class="login-panel">
     <div class="login-wrap">
 
       <div class="login-heading" id="login-welcome-heading">
-        <span class="login-heading-tag"><span></span> Secure account access</span>
-        <h2 id="login-heading-title">Welcome Back!</h2>
-        <p id="login-heading-description">Please sign in to continue to your account.</p>
+        <h2 id="login-heading-title">Sign in to your account</h2>
+        <p id="login-heading-description">Manage your franchise, drivers, and tricycle units.</p>
       </div>
 
-      <div class="login-reset-status" id="login-reset-status" role="status" aria-live="polite"></div>
-
       <form id="login-form" novalidate>
-        <div class="login-error" id="login-error" role="alert" aria-live="assertive">
+        <div class="login-error" id="login-error" role="alert" tabindex="-1">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
           <span id="login-error-msg">Please enter both your username and password.</span>
         </div>
@@ -62,7 +42,7 @@
           <label for="login-username">Email Address / Username</label>
           <div class="login-input-group">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 6 10-6"/></svg>
-            <input type="text" id="login-username" placeholder="Enter your email or username" autocomplete="username">
+            <input type="text" id="login-username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
           </div>
         </div>
 
@@ -70,7 +50,7 @@
           <label for="login-password">Password</label>
           <div class="login-input-group">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-            <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password">
+            <input type="password" id="login-password" autocomplete="current-password" required>
             <button type="button" class="login-eye" id="login-toggle-pw" aria-label="Show password" aria-pressed="false">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
@@ -127,6 +107,7 @@
           <h2>Reset your password</h2>
           <p>Enter the email address associated with your account.</p>
         </div>
+        <div class="login-reset-status" id="login-reset-status" role="status" tabindex="-1"></div>
         <div class="login-field">
           <label for="reset-email">Email Address</label>
           <div class="login-input-group">
@@ -140,10 +121,6 @@
         </div>
       </form>
 
-
-      <div class="login-footer">
-        <p>Reina Mercedes Tricycle Franchise Management System <span>
-      </div>
 
     </div>
   </div>
@@ -189,7 +166,7 @@
       <div class="topbar-row">
         <div>
           <p class="eyebrow" id="franchise-topbar-eyebrow">Franchise</p>
-          <h1 id="franchise-topbar-name">Franchise Manager</h1>
+          <h1 id="franchise-topbar-name" tabindex="-1">Franchise Manager</h1>
         </div>
         <button class="icon-btn" aria-label="Notifications" data-nav="notifications">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
@@ -224,18 +201,15 @@
       <div class="search-row">
         <div class="search-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="text" id="tricycle-search" placeholder="Search unit no., plate, driver...">
+          <input type="search" id="tricycle-search" aria-label="Search tricycles" placeholder="Search unit, plate, or driver">
         </div>
-        <button class="filter-btn" aria-label="Filter">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-        </button>
       </div>
-      <div class="chip-row" id="tricycle-filters">
-        <button class="chip is-active" data-filter="all">All Units</button>
-        <button class="chip" data-filter="Active">Active</button>
-        <button class="chip" data-filter="Inactive">Inactive</button>
-        <button class="chip" data-filter="Pending">Pending</button>
-        <button class="chip" data-filter="Expired">Expired</button>
+      <div class="chip-row" id="tricycle-filters" role="group" aria-label="Tricycle status">
+        <button class="chip is-active" data-filter="all" aria-pressed="true">All Units</button>
+        <button class="chip" data-filter="Active" aria-pressed="false">Active</button>
+        <button class="chip" data-filter="Inactive" aria-pressed="false">Inactive</button>
+        <button class="chip" data-filter="Pending" aria-pressed="false">Pending</button>
+        <button class="chip" data-filter="Expired" aria-pressed="false">Expired</button>
       </div>
 
       <p class="section-label">Registered Tricycles</p>
@@ -253,7 +227,7 @@
         <p id="franchise-empty-title" class="franchise-empty-title">No Franchise Registered</p>
         <p id="franchise-empty-message">You don't have a registered franchise yet. Register your franchise to start adding tricycles and drivers.</p>
       </div>
-      <div class="application-status processing-status" id="franchise-processing-banner" role="status" hidden>
+      <div class="application-status processing-status" id="franchise-processing-banner" role="status" tabindex="-1" hidden>
         <div class="application-status-label">Registration Status</div>
         <div class="application-status-message">Your franchise registration application has been received by the Local Government Unit (LGU) and is currently under review. You will be notified once a decision has been made.</div>
       </div>
@@ -271,6 +245,7 @@
     <div class="topbar">
       <div class="topbar-row">
         <div>
+          <p class="eyebrow">My Units</p>
           <h1>My Tricycles</h1>
         </div>
         <button class="icon-btn" aria-label="Notifications" data-nav="notifications">
@@ -351,17 +326,14 @@
     <div class="search-row">
       <div class="search-box">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        <input type="text" id="driver-search" placeholder="Search name or license no...">
+        <input type="search" id="driver-search" aria-label="Search drivers" placeholder="Search name or license number">
       </div>
-      <button class="filter-btn" aria-label="Filter">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-      </button>
     </div>
-    <div class="chip-row" id="driver-filters">
-      <button class="chip is-active" data-filter="all">All Drivers</button>
-      <button class="chip" data-filter="Active">Active</button>
-      <button class="chip" data-filter="Inactive">Inactive</button>
-      <button class="chip" data-filter="Pending">Pending</button>
+    <div class="chip-row" id="driver-filters" role="group" aria-label="Driver status">
+      <button class="chip is-active" data-filter="all" aria-pressed="true">All Drivers</button>
+      <button class="chip" data-filter="Active" aria-pressed="false">Active</button>
+      <button class="chip" data-filter="Inactive" aria-pressed="false">Inactive</button>
+      <button class="chip" data-filter="Pending" aria-pressed="false">Pending</button>
     </div>
     <p class="section-label">Registered Drivers</p>
     <div class="list" id="driver-list"></div>
@@ -378,6 +350,9 @@
           <p class="eyebrow">Stay Updated</p>
           <h1>Notifications</h1>
         </div>
+        <button class="icon-btn" aria-label="Notifications" data-nav="notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        </button>
       </div>
     </div>
     <div class="notif-marquee" role="status" aria-live="polite">
@@ -397,6 +372,9 @@
           <p class="eyebrow">Account</p>
           <h1>Profile</h1>
         </div>
+        <button class="icon-btn" aria-label="Notifications" data-nav="notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        </button>
       </div>
     </div>
     <div class="profile-hero">
@@ -756,14 +734,13 @@
 </div>
 
 <!-- ============ REGISTER FRANCHISE (full screen form) ============ -->
-<div class="detail-screen register-overlay" id="screen-register-franchise">
-  <div class="register-modal">
+<dialog class="detail-screen register-overlay" id="screen-register-franchise" aria-labelledby="register-franchise-title">
   <div class="detail-header detail-header-form">
     <div class="detail-header-row detail-header-row-form">
-      <button class="icon-btn" data-close="screen-register-franchise" aria-label="Cancel">
+      <button type="button" class="icon-btn" id="cancel-franchise-registration" aria-label="Close franchise application">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
       </button>
-      <h2>Register Franchise</h2>
+      <h2 id="register-franchise-title" tabindex="-1" autofocus>Register Franchise</h2>
       <div class="detail-header-spacer"></div>
     </div>
   </div>
@@ -783,7 +760,7 @@
       <div class="form-section">
         <div class="form-section-title">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
-          Application / Payment Receipt
+          <label for="rf-receipt">Application / Payment Receipt</label>
         </div>
         <input id="rf-receipt" type="file" accept="image/*" required>
       </div>
@@ -822,15 +799,15 @@
       </div>
 
       <div class="form-section form-section-submit">
+        <p class="form-error" id="register-franchise-error" role="alert" tabindex="-1" hidden></p>
         <button type="submit" class="btn gold full-width-btn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-          Save Franchise
+          Submit for Review
         </button>
       </div>
     </form>
   </div>
-</div>
-</div>
+</dialog>
 
 <dialog id="profile-photo-menu" class="profile-photo-dialog" aria-labelledby="profile-photo-menu-title">
   <div class="sheet-handle" aria-hidden="true"></div>
@@ -1071,12 +1048,12 @@
   </div>
 </div>
 
-<div class="toast" id="toast">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-  <span id="toast-msg">Saved successfully</span>
+<div class="toast" id="toast" role="status">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+  <span id="toast-msg"></span>
 </div>
 
-<script src="../rider/js/rider_app.js?v=20261118-renewal-records" defer></script>
+<script src="js/rider_app.js?v=20261211-portal" defer></script>
 <script src="../assets/official-header.js" defer></script>
 </body>
 </html>

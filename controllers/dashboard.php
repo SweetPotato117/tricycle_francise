@@ -1,11 +1,14 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
-header('Pragma: no-cache');
 
 $modelsPath = __DIR__ . '/../models';
 set_include_path($modelsPath . PATH_SEPARATOR . get_include_path());
 require_once $modelsPath . '/functions.php';
+require_once $modelsPath . '/admin_access.php';
+
+requireAdmin($conn);
+requireAppMethod(['GET']);
+
 require_once $modelsPath . '/notification_triggers.php';
 
 function respond($payload, $status = 200)

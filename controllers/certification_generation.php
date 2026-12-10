@@ -1,19 +1,18 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
 
+require_once __DIR__ . '/../models/dbconn.php';
+require_once __DIR__ . '/../models/admin_access.php';
+
+requireAdmin($conn);
+requireAppMethod(['GET']);
+
 function respond($payload, $status = 200)
 {
 	http_response_code($status);
 	echo json_encode($payload, JSON_UNESCAPED_UNICODE);
 	exit;
 }
-
-if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-	header('Allow: GET');
-	respond(['success' => false, 'message' => 'Only GET requests are supported.'], 405);
-}
-
-require_once __DIR__ . '/../models/dbconn.php';
 
 function ensureAdminMiddleNameColumn()
 {

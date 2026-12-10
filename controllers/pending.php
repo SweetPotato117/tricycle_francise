@@ -1,25 +1,25 @@
 <?php
-session_start();
 header('Content-Type: application/json; charset=utf-8');
 
 $modelsPath = __DIR__ . '/../models';
 set_include_path($modelsPath . PATH_SEPARATOR . get_include_path());
 require_once $modelsPath . '/functions.php';
+require_once $modelsPath . '/admin_access.php';
+
+requireAdmin($conn);
+requireAppMethod(['GET', 'POST']);
+
 require_once $modelsPath . '/notifications.php';
 require_once $modelsPath . '/notification_triggers.php';
 require_once $modelsPath . '/upload.php';
 
 function respond($payload, $status = 200) { http_response_code($status); echo json_encode($payload); exit; }
 function requestData() { $data = json_decode(file_get_contents('php://input'), true); return is_array($data) ? $data : $_POST; }
-function requireAdminSession() {
-	if (empty($_SESSION['admin_id'])) respond(['success' => false, 'message' => 'Admin login required.'], 401);
-}
-function requireSuperAdmin() {
-	$adminId = (int) ($_SESSION['admin_id'] ?? 0);
-	$admin = $adminId ? getRecord('admins', 'admin_id = ? AND status = ?', [$adminId, 'Active']) : null;
-	if (trim((string) ($_SESSION['admin_role'] ?? $admin['role'] ?? '')) !== 'Super Admin') {
-		respond(['success' => false, 'message' => 'Only Super Admins can review franchise-owner tricycles.'], 403);
-	}
+function canReviewSubmission($record, $assignment) {
+	$ownerId = $record['admin_id'] ?? null;
+	return $_SESSION['admin_role'] === 'Super Admin'
+		|| (int) $ownerId === (int) $_SESSION['admin_id']
+		|| ($ownerId === null && !empty($assignment['franchise_id']));
 }
 function runNotificationSafely($callback) {
 	try {
@@ -121,6 +121,7 @@ function listPendingRequests() {
 	$drivers = getAllRecords('drivers', 'WHERE status IN (?, ?) ORDER BY created_at DESC', ['Pending', 'For Review']);
 	foreach ($drivers as $driver) {
 		$assignment = getRecord('franchise_driver', 'driver_id = ? ORDER BY assignment_id DESC LIMIT 1', [(int) $driver['driver_id']]);
+		if (!canReviewSubmission($driver, $assignment)) continue;
 		$franchise = $franchiseMap[(int) ($assignment['franchise_id'] ?? 0)] ?? [];
 		groupRequest($groups, (int) ($assignment['franchise_id'] ?? 0), $franchise['franchise_name'] ?? '', $franchise['owner_name'] ?? '', $franchise['owner_email'] ?? '', [
 			'id' => (int) $driver['driver_id'], 'type' => 'Driver Addition', 'actionType' => 'driver',
@@ -133,6 +134,7 @@ function listPendingRequests() {
 	$tricycles = getAllRecords('tricycles', 'WHERE status = ? ORDER BY created_at DESC', ['Pending']);
 	foreach ($tricycles as $tricycle) {
 		$assignment = getRecord('franchise_tricycle', 'tricycle_id = ? ORDER BY assignment_id DESC LIMIT 1', [(int) $tricycle['tricycle_id']]);
+		if (!canReviewSubmission($tricycle, $assignment)) continue;
 		$franchise = $franchiseMap[(int) ($assignment['franchise_id'] ?? 0)] ?? [];
 		groupRequest($groups, (int) ($assignment['franchise_id'] ?? 0), $franchise['franchise_name'] ?? '', $franchise['owner_name'] ?? '', $franchise['owner_email'] ?? '', [
 			'id' => (int) $tricycle['tricycle_id'], 'type' => 'Tricycle Addition', 'actionType' => 'tricycle',
@@ -142,8 +144,11 @@ function listPendingRequests() {
 		]);
 	}
 
-	ensureOwnerTricycleReviewColumns();
-	$ownerTricycles = getAllRecords('franchise_owner_tricycle', 'WHERE status = ? ORDER BY created_at DESC', ['Pending']);
+	$ownerTricycles = [];
+	if ($_SESSION['admin_role'] === 'Super Admin') {
+		ensureOwnerTricycleReviewColumns();
+		$ownerTricycles = getAllRecords('franchise_owner_tricycle', 'WHERE status = ? ORDER BY created_at DESC', ['Pending']);
+	}
 	foreach ($ownerTricycles as $tricycle) {
 		$franchise = $franchiseMap[(int) $tricycle['franchise_id']] ?? [];
 		groupRequest($groups, (int) ($tricycle['franchise_id'] ?? 0), $franchise['franchise_name'] ?? '', $franchise['owner_name'] ?? '', $franchise['owner_email'] ?? '', [
@@ -200,6 +205,8 @@ function resolveRequest($data, $approve) {
 	} elseif ($type === 'driver') {
 		$driver = getRecord('drivers', 'driver_id = ? AND status IN (?, ?)', [$id, 'Pending', 'For Review']);
 		if (!$driver) respond(['success' => false, 'message' => 'Pending driver request not found.'], 404);
+		$assignment = getRecord('franchise_driver', 'driver_id = ? ORDER BY assignment_id DESC LIMIT 1', [$id]);
+		if (!canReviewSubmission($driver, $assignment)) respond(['success' => false, 'message' => 'You cannot review this driver request.'], 403);
 		if (!$approve) respond(['success' => false, 'message' => 'Driver rejection is not supported by the current driver status schema.'], 422);
 		updateRecord('drivers', ['status' => 'Approved'], 'driver_id = ?', [$id]);
 		runNotificationSafely(function () use ($id, $driver) {
@@ -208,12 +215,16 @@ function resolveRequest($data, $approve) {
 	} elseif ($type === 'tricycle') {
 		$tricycle = getRecord('tricycles', 'tricycle_id = ? AND status = ?', [$id, 'Pending']);
 		if (!$tricycle) respond(['success' => false, 'message' => 'Pending tricycle request not found.'], 404);
+		$assignment = getRecord('franchise_tricycle', 'tricycle_id = ? ORDER BY assignment_id DESC LIMIT 1', [$id]);
+		if (!canReviewSubmission($tricycle, $assignment)) respond(['success' => false, 'message' => 'You cannot review this tricycle request.'], 403);
 		updateRecord('tricycles', ['status' => $approve ? 'Active' : 'Inactive'], 'tricycle_id = ?', [$id]);
 		runNotificationSafely(function () use ($id, $tricycle, $approve) {
 			triggerTricycleStatusNotification($id, $tricycle['plate_number'] ?: "Unit $id", 'Pending', $approve ? 'Active' : 'Inactive');
 		});
 	} elseif ($type === 'owner_tricycle') {
-		requireSuperAdmin();
+		if ($_SESSION['admin_role'] !== 'Super Admin') {
+			respond(['success' => false, 'message' => 'Only Super Admins can review franchise-owner tricycles.'], 403);
+		}
 		ensureOwnerTricycleReviewColumns();
 		$tricycle = getRecord('franchise_owner_tricycle', 'owner_tricycle_id = ? AND status = ?', [$id, 'Pending']);
 		if (!$tricycle) respond(['success' => false, 'message' => 'Pending franchise-owner tricycle request not found.'], 404);
@@ -252,6 +263,7 @@ function resolveRequest($data, $approve) {
 	} elseif ($type === 'renewal') {
 		$renewal = getRecord('renewals', 'renewal_id = ? AND receipt_status = ?', [$id, 'Submitted']);
 		if (!$renewal) respond(['success' => false, 'message' => 'Pending renewal request not found.'], 404);
+		if ($approve && empty($renewal['receipt_photo'])) respond(['success' => false, 'message' => 'Attach a valid payment receipt before confirming.'], 422);
 		$franchise = getRecord('franchises', 'franchise_id = ?', [(int) $renewal['franchise_id']]);
 		$decisionAt = date('Y-m-d H:i:s');
 		updateRecord('renewals', [
@@ -283,10 +295,13 @@ function resolveRequest($data, $approve) {
 }
 
 try {
-	requireAdminSession();
 	if ($_SERVER['REQUEST_METHOD'] === 'GET') listPendingRequests();
 	$data = requestData();
-	resolveRequest($data, ($data['action'] ?? '') === 'approve');
+	$action = $data['action'] ?? '';
+	if (!in_array($action, ['approve', 'deny', 'reject'], true)) {
+		respond(['success' => false, 'message' => 'Invalid review action.'], 422);
+	}
+	resolveRequest($data, $action === 'approve');
 } catch (Throwable $error) {
 	error_log('Pending request error: ' . $error->getMessage());
 	respond(['success' => false, 'message' => 'Unable to process pending request.'], 500);

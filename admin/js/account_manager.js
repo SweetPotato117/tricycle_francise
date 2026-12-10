@@ -20,15 +20,6 @@
     }
   }
 
-  /* ---------- drawer (mobile sidebar) ---------- */
-  const sidebar = document.getElementById('sidebar');
-  const overlay = document.getElementById('drawerOverlay');
-  const hamburgerBtn = document.getElementById('hamburgerBtn');
-  function openDrawer() { sidebar.classList.add('open'); overlay.classList.add('open'); }
-  function closeDrawer() { sidebar.classList.remove('open'); overlay.classList.remove('open'); }
-  hamburgerBtn.addEventListener('click', openDrawer);
-  overlay.addEventListener('click', closeDrawer);
-
   /* ---------- data loaded from the `admins` table ---------- */
   const accountApi = '../controllers/account_management.php';
   let accounts = [];
@@ -72,7 +63,9 @@
       render();
     } catch (error) {
       if (error.status === 403) {
-        window.location.replace('dashboard.html');
+        const workspace = window.parent !== window && window.parent.tricycleWorkspace;
+        if (workspace) workspace.open({ screen: 'dashboard' });
+        else window.location.replace('dashboard.html');
         return;
       }
       emptyState.classList.remove('hidden');
@@ -90,16 +83,6 @@
 
   function initials(first, last) {
     return `${(first[0] || '').toUpperCase()}${(last[0] || '').toUpperCase()}`;
-  }
-
-  function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, character => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
-    })[character]);
   }
 
   function formatDateTime(iso) {
@@ -141,17 +124,17 @@
       tr.innerHTML = `
         <td>
           <div class="account-cell">
-            <div class="avatar ${isSuper ? 'super' : ''}">${initials(a.firstName, a.lastName)}</div>
+            <div class="avatar ${isSuper ? 'super' : ''}">${escapeAdminHtml(initials(a.firstName, a.lastName))}</div>
             <div>
-              <div class="account-name">${escapeHtml([a.firstName, a.middleName, a.lastName].filter(Boolean).join(' '))}</div>
+              <div class="account-name">${escapeAdminHtml([a.firstName, a.middleName, a.lastName].filter(Boolean).join(' '))}</div>
               <div class="account-sub">#${String(a.id).padStart(4, '0')}</div>
             </div>
           </div>
         </td>
-        <td>${a.username}</td>
-        <td>${a.email}</td>
-        <td><span class="role-pill ${isSuper ? 'role-super' : 'role-admin'}">${a.role}</span></td>
-        <td><span class="status-pill ${isActive ? 'status-active' : 'status-inactive'}">${a.status}</span></td>
+        <td>${escapeAdminHtml(a.username)}</td>
+        <td>${escapeAdminHtml(a.email)}</td>
+        <td><span class="role-pill ${isSuper ? 'role-super' : 'role-admin'}">${escapeAdminHtml(a.role)}</span></td>
+        <td><span class="status-pill ${isActive ? 'status-active' : 'status-inactive'}">${escapeAdminHtml(a.status)}</span></td>
         <td><span class="last-login ${a.lastLogin ? '' : 'never'}">${a.lastLogin ? formatDateTime(a.lastLogin) : 'Never logged in'}</span></td>
         <td class="actions-cell">
           <button class="icon-btn edit-btn" data-id="${a.id}" title="Edit">
@@ -324,8 +307,8 @@
     const fullName = [a.firstName, a.middleName, a.lastName].filter(Boolean).join(' ');
     document.getElementById('statusTargetName').textContent = fullName;
     document.getElementById('statusModalText').innerHTML = willDeactivate
-      ? `Are you sure you want to deactivate <b>${escapeHtml(fullName)}</b>? They will no longer be able to log in.`
-      : `Are you sure you want to reactivate <b>${escapeHtml(fullName)}</b>? They will regain access to the system.`;
+      ? `Are you sure you want to deactivate <b>${escapeAdminHtml(fullName)}</b>? They will no longer be able to log in.`
+      : `Are you sure you want to reactivate <b>${escapeAdminHtml(fullName)}</b>? They will regain access to the system.`;
     const confirmBtn = document.getElementById('statusConfirmBtn');
     confirmBtn.textContent = willDeactivate ? 'Deactivate' : 'Activate';
     confirmBtn.className = willDeactivate ? 'btn-danger' : 'btn-primary';

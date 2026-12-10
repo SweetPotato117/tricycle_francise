@@ -2,9 +2,6 @@
     const count = (result.notifications || []).filter(notification => !notification.isRead).length;
     document.querySelectorAll('.notification-count').forEach(badge => { badge.textContent = count; badge.style.display = count ? 'flex' : 'none'; });
   }).catch(() => {});
-  const sidebar = document.getElementById('sidebar');
-  const overlay = document.getElementById('drawerOverlay');
-  const hamburgerBtn = document.getElementById('hamburgerBtn');
   const reportModal = document.getElementById('reportModal');
   const openReportModalBtn = document.getElementById('openReportModalBtn');
   const closeReportModalBtn = document.getElementById('closeReportModalBtn');
@@ -12,15 +9,6 @@
   const reportValue = document.getElementById('reportValue');
   const reportPassword = document.getElementById('reportPassword');
   const toggleReportPassword = document.getElementById('toggleReportPassword');
-
-  function openDrawer() {
-    sidebar.classList.add('open');
-    overlay.classList.add('open');
-  }
-  function closeDrawer() {
-    sidebar.classList.remove('open');
-    overlay.classList.remove('open');
-  }
 
   function openReportModal() {
     reportModal.classList.add('open');
@@ -54,8 +42,6 @@
     }
   }
 
-  hamburgerBtn.addEventListener('click', openDrawer);
-  overlay.addEventListener('click', closeDrawer);
   openReportModalBtn.addEventListener('click', openReportModal);
   closeReportModalBtn.addEventListener('click', closeReportModal);
   reportType.addEventListener('change', updateReportInput);
@@ -168,8 +154,8 @@
     const activeFranchises = document.getElementById('activeFranchiseList');
     activeFranchises.innerHTML = result.activeFranchises.length ? result.activeFranchises.map(franchise => `
       <div class="dashboard-list-item">
-        <div><div class="dashboard-list-name">${franchise.name}</div><div class="dashboard-list-sub">${franchise.owner}</div></div>
-        <div class="dashboard-list-date">${franchise.expiry || 'No expiry date'}</div>
+        <div><div class="dashboard-list-name">${escapeAdminHtml(franchise.name)}</div><div class="dashboard-list-sub">${escapeAdminHtml(franchise.owner)}</div></div>
+        <div class="dashboard-list-date">${escapeAdminHtml(franchise.expiry || 'No expiry date')}</div>
       </div>
     `).join('') : '<div class="dashboard-list-sub">No active franchises</div>';
     document.getElementById('activeFranchiseCount').textContent = stats.activeFranchises;
@@ -195,17 +181,17 @@
   }
 
   loadDashboard().catch(error => {
-    document.getElementById('activeFranchiseList').innerHTML = `<div class="dashboard-list-sub">${error.message}</div>`;
+    document.getElementById('activeFranchiseList').innerHTML = `<div class="dashboard-list-sub">${escapeAdminHtml(error.message)}</div>`;
   });
   loadPendingApplications();
   setInterval(() => {
-    if (!document.hidden) {
+    if (!document.hidden && document.documentElement.dataset.workspaceActive !== 'false') {
       loadDashboard().catch(() => {});
       loadPendingApplications();
     }
   }, 15000);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
+    if (!document.hidden && document.documentElement.dataset.workspaceActive !== 'false') {
       loadDashboard().catch(() => {});
       loadPendingApplications();
     }

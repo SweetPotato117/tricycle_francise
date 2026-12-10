@@ -1,10 +1,14 @@
 <?php
-session_start();
 header('Content-Type: application/json; charset=utf-8');
 
 $modelsPath = __DIR__ . '/../models';
 set_include_path($modelsPath . PATH_SEPARATOR . get_include_path());
 require_once $modelsPath . '/functions.php';
+require_once $modelsPath . '/admin_access.php';
+
+requireAdmin($conn);
+requireAppMethod(['GET', 'POST']);
+
 require_once $modelsPath . '/notifications.php';
 require_once $modelsPath . '/notification_triggers.php';
 
@@ -22,11 +26,6 @@ function requestData()
 	return is_array($data) ? $data : $_POST;
 }
 
-function requireAdmin()
-{
-	if (empty($_SESSION['admin_id'])) respond(['success' => false, 'message' => 'Admin login required.'], 401);
-}
-
 function formatNotification($row)
 {
 	return [
@@ -42,30 +41,34 @@ function formatNotification($row)
 	];
 }
 
-function listNotifications()
+function notificationRecipients()
 {
-	try {
-		checkAndTriggerRenewalNotifications($_SESSION['admin_email'] ?? null);
-	} catch (Throwable $error) {
-		error_log('Renewal notification check failed: ' . $error->getMessage());
-	}
-	
-	// Include the configured fallback address so older system notifications remain visible.
-	$adminEmail = trim($_SESSION['admin_email'] ?? '');
-	if (!$adminEmail || !filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
-		respond(['success' => false, 'message' => 'Admin email not found in session.'], 400);
+	$adminEmail = strtolower(trim($_SESSION['admin_email']));
+	if (!filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
+		respond(['success' => false, 'message' => 'Your administrator account needs a valid email address.'], 422);
 	}
 
 	$notificationEmails = [$adminEmail];
-	$fallbackEmail = defined('TRICYCLE_ADMIN_EMAIL') ? trim(TRICYCLE_ADMIN_EMAIL) : trim(getenv('TRICYCLE_ADMIN_EMAIL') ?: '');
-	if (filter_var($fallbackEmail, FILTER_VALIDATE_EMAIL) && strcasecmp($fallbackEmail, $adminEmail) !== 0) {
-		$notificationEmails[] = $fallbackEmail;
+	if ($_SESSION['admin_role'] === 'Super Admin') {
+		$fallback = defined('TRICYCLE_ADMIN_EMAIL') ? TRICYCLE_ADMIN_EMAIL : (getenv('TRICYCLE_ADMIN_EMAIL') ?: '');
+		$fallbackEmail = strtolower(trim($fallback));
+		if (filter_var($fallbackEmail, FILTER_VALIDATE_EMAIL) && $fallbackEmail !== $adminEmail) {
+			$notificationEmails[] = $fallbackEmail;
+		}
 	}
+	return $notificationEmails;
+}
 
-	$placeholders = implode(', ', array_fill(0, count($notificationEmails), '?'));
+function listNotifications($scope, $notificationEmails)
+{
+	try {
+		checkAndTriggerRenewalNotifications($_SESSION['admin_email']);
+	} catch (Throwable $error) {
+		error_log('Renewal notification check failed: ' . $error->getMessage());
+	}
 	$rows = getAllRecords(
 		'notifications',
-		"WHERE LOWER(recipient_email) IN ($placeholders) ORDER BY is_read ASC, created_at DESC",
+		"WHERE $scope ORDER BY is_read ASC, created_at DESC",
 		$notificationEmails
 	);
 	respond(['success' => true, 'notifications' => array_map('formatNotification', $rows)]);
@@ -78,35 +81,38 @@ function listNotificationsForEmail($email)
 }
 
 try {
-	requireAdmin();
+	$recipients = notificationRecipients();
+	$placeholders = implode(', ', array_fill(0, count($recipients), '?'));
+	$scope = "LOWER(recipient_email) IN ($placeholders)";
 	
 	if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-		$email = $_GET['email'] ?? null;
-		if ($email) {
+		if (isset($_GET['email'])) {
+			$email = is_string($_GET['email']) ? strtolower(trim($_GET['email'])) : '';
+			if (!in_array($email, $recipients, true)) {
+				respond(['success' => false, 'message' => 'You cannot read this mailbox.'], 403);
+			}
 			listNotificationsForEmail($email);
-		} else {
-			listNotifications();
 		}
+		listNotifications($scope, $recipients);
 	}
 
 	$data = requestData();
 	$action = $data['action'] ?? '';
 	$id = filter_var($data['id'] ?? null, FILTER_VALIDATE_INT);
 
-	if ($action === 'read') {
-		if (!$id) respond(['success' => false, 'message' => 'Notification not found.'], 404);
-		updateRecord('notifications', ['is_read' => 1], 'notification_id = ?', [$id]);
+	if (in_array($action, ['read', 'delete'], true)) {
+		$condition = "notification_id = ? AND $scope";
+		$params = array_merge([$id], $recipients);
+		if (!$id || !getRecord('notifications', $condition, $params)) {
+			respond(['success' => false, 'message' => 'Notification not found.'], 404);
+		}
+		if ($action === 'read') updateRecord('notifications', ['is_read' => 1], $condition, $params);
+		else deleteRecord('notifications', $condition, $params);
 		respond(['success' => true]);
 	}
 	
 	if ($action === 'mark_all_read') {
-		updateRecord('notifications', ['is_read' => 1], 'is_read = ?', [0]);
-		respond(['success' => true]);
-	}
-	
-	if ($action === 'delete') {
-		if (!$id) respond(['success' => false, 'message' => 'Notification not found.'], 404);
-		deleteRecord('notifications', 'notification_id = ?', [$id]);
+		updateRecord('notifications', ['is_read' => 1], "is_read = 0 AND $scope", $recipients);
 		respond(['success' => true]);
 	}
 	
@@ -116,12 +122,19 @@ try {
 		$type = trim($data['type'] ?? 'Franchise');
 		$severity = trim($data['severity'] ?? 'info');
 		$recipient_email = trim($data['recipient_email'] ?? '');
+		$recipient_email = $recipient_email !== '' ? $recipient_email : $_SESSION['admin_email'];
+		if ($_SESSION['admin_role'] !== 'Super Admin' && strcasecmp($recipient_email, $_SESSION['admin_email']) !== 0) {
+			respond(['success' => false, 'message' => 'You cannot create notifications for another account.'], 403);
+		}
+		if (!filter_var($recipient_email, FILTER_VALIDATE_EMAIL)) {
+			respond(['success' => false, 'message' => 'Enter a valid recipient email address.'], 422);
+		}
 		
 		if ($title === '' || $message === '') {
 			respond(['success' => false, 'message' => 'Title and message are required.'], 422);
 		}
 		
-		$newId = createNotification($title, $message, $type, $severity, $recipient_email ?: null);
+		$newId = createNotification($title, $message, $type, $severity, $recipient_email);
 		
 		if ($newId > 0) {
 			respond(['success' => true, 'id' => $newId], 201);

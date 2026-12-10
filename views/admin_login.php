@@ -1,3 +1,4 @@
+<?php if (!function_exists('escapeHtml')) { http_response_code(404); exit; } ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,7 +17,6 @@
       --text-gray: #5B6472;
       --border-gray: #E3E5E9;
       --field-bg: #EDEEF1;
-      --card-bg: #F7F8FA;
       --danger-bg: #fde8e8;
       --danger-text: #b42318;
       --danger-border: #f1b4b4;
@@ -38,34 +38,35 @@
       min-height: 100vh;
       min-height: 100svh;
       padding: 40px;
-      background: #b7bcc4 url('assets/bgimage.png') center center / cover no-repeat;
+      background: #b7bcc4 url('<?= escapeHtml($base . 'assets/bgimage.png') ?>') center center / cover no-repeat;
     }
 
     .login-card {
       width: 100%;
-      max-width: 720px;
-      background: rgba(247, 248, 250, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.52);
-      border-radius: 18px;
-      box-shadow: 0 25px 60px rgba(20, 28, 46, 0.3);
-      padding: 56px 64px 40px;
-      -webkit-backdrop-filter: blur(6px);
-      backdrop-filter: blur(6px);
+      max-width: 480px;
+      background: #fff;
+      border: 1px solid var(--border-gray);
+      border-radius: 16px;
+      box-shadow: 0 16px 44px rgba(20, 28, 46, 0.22);
+      padding: 38px;
+    }
+
+    .portal-identity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 24px;
+      color: var(--navy);
+      font-size: 13px;
+      font-weight: 600;
     }
 
     .login-card h1 {
-      margin: 0 0 14px;
-      font-size: 42px;
-      font-weight: 800;
+      margin: 0 0 24px;
+      font-size: clamp(28px, 6vw, 36px);
+      font-weight: 700;
       color: var(--navy);
       letter-spacing: -0.5px;
-    }
-
-    .login-card .subtitle {
-      margin: 0 0 24px;
-      font-size: 18px;
-      color: var(--text-gray);
-      font-weight: 400;
     }
 
     .alert {
@@ -106,6 +107,12 @@
       color: #6B7280;
     }
 
+    .input-wrapper:focus-within {
+      border-color: var(--blue);
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+
     .input-wrapper input {
       border: none;
       background: transparent;
@@ -126,7 +133,9 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      padding: 4px 0 4px 8px;
+      min-width: 44px;
+      min-height: 44px;
+      margin: -12px -10px -12px 0;
       border: none;
       background: transparent;
       color: var(--blue);
@@ -147,20 +156,9 @@
       border-radius: 2px;
     }
 
-    .forgot-row {
-      text-align: right;
-      margin-bottom: 22px;
-    }
-
-    .forgot-row a {
-      color: var(--blue);
-      font-size: 15px;
-      font-weight: 500;
-      text-decoration: none;
-    }
-
-    .forgot-row a:hover {
-      text-decoration: underline;
+    .password-toggle:hover {
+      background: #dce6fa;
+      border-radius: 8px;
     }
 
     .sign-in-btn {
@@ -177,10 +175,12 @@
       transition: background 0.15s ease;
     }
 
-    .sign-in-btn:hover {
+    .sign-in-btn:hover:enabled {
       background: var(--blue-dark);
     }
 
+    .sign-in-btn:active:enabled { background: var(--navy-dark); }
+    .sign-in-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
     .sign-in-btn:disabled { opacity: .82; cursor: wait; }
     .sign-in-spinner {
       display: inline-block;
@@ -193,77 +193,30 @@
       animation: login-spin .8s linear infinite;
     }
 
-    .divider {
-      border: none;
-      border-top: 1px solid var(--border-gray);
-      margin: 28px 0 20px;
-    }
-
-    .footer-note {
-      text-align: center;
-      color: #9096A2;
-      font-size: 14px;
-    }
-
-    .login-progress {
-      position: fixed;
-      inset: 0;
-      z-index: 10;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(16, 26, 61, 0.62);
-      padding: 24px;
-    }
-
-    .login-progress[hidden] { display: none; }
-
-    .login-progress-card {
-      width: 100%;
-      max-width: 360px;
-      padding: 32px 24px;
-      border-radius: 18px;
-      background: #fff;
-      color: var(--navy);
-      text-align: center;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.24);
-    }
-
-    .login-progress-spinner {
-      width: 42px;
-      height: 42px;
-      margin: 0 auto 18px;
-      border: 4px solid #dce4f5;
-      border-top-color: var(--blue);
-      border-radius: 50%;
-      animation: login-spin .8s linear infinite;
-    }
-
-    .login-progress-message { margin: 0; font-size: 17px; font-weight: 700; }
-    .login-progress-detail { margin: 8px 0 0; color: var(--text-gray); font-size: 13px; }
+    .sign-in-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     @keyframes login-spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .login-progress-spinner { animation-duration: 2s; } }
+    @media (prefers-reduced-motion: reduce) {
+      .sign-in-spinner { animation: none; }
+      .sign-in-btn { transition: none; }
+    }
 
     @media (max-width: 600px) {
-      body { justify-content: center; padding: 20px; }
-      .login-card { padding: 36px 28px 28px; }
-      .login-card h1 { font-size: 32px; }
+      body { justify-content: center; padding: 16px; }
+      .login-card { padding: 26px 20px; }
     }
   </style>
 </head>
 <body>
-  <div class="login-progress" id="login-progress" role="status" aria-live="polite" hidden>
-    <div class="login-progress-card">
-      <div class="login-progress-spinner" aria-hidden="true"></div>
-      <p class="login-progress-message">Login successful. Welcome back!</p>
-      <p class="login-progress-detail">Opening your dashboard…</p>
-    </div>
-  </div>
-  <div class="login-card">
-    <h1>Welcome Back!</h1>
-    <p class="subtitle">Please sign in to your admin account.</p>
+  <main class="login-card">
+    <p class="portal-identity"><img src="<?= escapeHtml($base . 'assets/Reina_Mercedes,Isabela.svg') ?>" alt="" width="42" height="42"> Reina Mercedes · Tricycle Franchise</p>
+    <h1>Admin sign-in</h1>
 
-    <form method="post" action="controllers/index.php" novalidate>
+    <form method="post" action="<?= escapeHtml($base . 'controllers/index.php') ?>" data-base="<?= escapeHtml($base) ?>">
+      <div class="alert" id="sign-in-error" role="alert" tabindex="-1"<?= $loginError === '' ? ' hidden' : '' ?>><?= escapeHtml([
+          'missing' => 'Enter your email address or username and password.',
+          'restricted' => 'This account does not have access to the admin portal.',
+          'invalid' => 'The email address, username, or password did not match.',
+      ][$loginError] ?? 'Sign-in could not finish. Please try again.') ?></div>
       <div class="field-group">
         <label for="email">Email Address / Username</label>
         <div class="input-wrapper">
@@ -271,7 +224,7 @@
             <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
             <polyline points="22,6 12,13 2,6"></polyline>
           </svg>
-          <input type="text" id="email" name="email" placeholder="Enter your email or username" required>
+          <input type="text" id="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         </div>
       </div>
 
@@ -282,7 +235,7 @@
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
           </svg>
-          <input type="password" id="password" name="password" placeholder="Enter your password" required>
+          <input type="password" id="password" name="password" autocomplete="current-password" required>
           <button type="button" class="password-toggle" id="password-toggle" aria-label="Show password" aria-pressed="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"></path>
@@ -301,16 +254,15 @@
 
       <button type="submit" class="sign-in-btn">Sign In</button>
 
-      <hr class="divider">
-      <p class="footer-note">© Tricycle Management System</p>
+      <span class="sign-in-status" id="sign-in-status" role="status"></span>
     </form>
-  </div>
+  </main>
 
   <script>
-    const params = new URLSearchParams(window.location.search);
-    const error = params.get('error');
     const form = document.querySelector('form');
-    const loginProgress = document.getElementById('login-progress');
+    const button = form.querySelector('button[type="submit"]');
+    const errorBox = document.getElementById('sign-in-error');
+    const status = document.getElementById('sign-in-status');
     const password = document.getElementById('password');
     const passwordToggle = document.getElementById('password-toggle');
     const passwordIcons = passwordToggle.querySelectorAll('svg');
@@ -324,28 +276,55 @@
       passwordIcons[1].hidden = isVisible;
     });
 
-    if (params.get('login') === 'success') {
-      loginProgress.hidden = false;
-      window.setTimeout(() => window.location.replace('admin/dashboard.html'), 3000);
-    } else if (form) {
-      form.addEventListener('submit', () => {
-        const button = form.querySelector('button[type="submit"]');
-        button.disabled = true;
-        button.setAttribute('aria-busy', 'true');
-        button.innerHTML = '<span class="sign-in-spinner" aria-hidden="true"></span>Signing in…';
-      });
+    function showError(error) {
+      const messages = {
+        missing: 'Enter your email address or username and password.',
+        restricted: 'This account does not have access to the admin portal.',
+        invalid: 'The email address, username, or password did not match.'
+      };
+      errorBox.textContent = Object.hasOwn(messages, error) ? messages[error] : 'Sign-in could not finish. Please try again.';
+      errorBox.hidden = false;
+      errorBox.focus();
     }
 
-    if (error && form && params.get('login') !== 'success') {
-      const alertBox = document.createElement('div');
-      alertBox.className = 'alert';
-      alertBox.textContent = error === 'missing'
-        ? 'Please enter your email or username and password.'
-        : error === 'restricted'
-          ? 'This account is not authorized for the Super Admin portal.'
-          : 'Invalid email/username or password.';
-      form.insertBefore(alertBox, form.firstChild);
-    }
+    if (!errorBox.hidden) errorBox.focus();
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) window.location.replace(form.dataset.base);
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+      errorBox.hidden = true;
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      button.innerHTML = '<span class="sign-in-spinner" aria-hidden="true"></span>Signing in…';
+      status.textContent = 'Signing in.';
+      let redirecting = false;
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST', headers: { Accept: 'application/json' },
+          body: new URLSearchParams(new FormData(form)), cache: 'no-store'
+        });
+        const result = await response.json();
+        if (response.ok && result.success) {
+          status.textContent = 'Signed in. Opening dashboard.';
+          window.location.replace(form.dataset.base);
+          redirecting = true;
+        } else {
+          showError(result.error);
+        }
+      } catch {
+        showError(null);
+      } finally {
+        if (!redirecting) {
+          button.disabled = false;
+          button.removeAttribute('aria-busy');
+          button.textContent = 'Sign In';
+          status.textContent = '';
+        }
+      }
+    });
   </script>
 </body>
 </html>

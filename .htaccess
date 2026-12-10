@@ -1,0 +1,9 @@
+DirectoryIndex index.php index.html
+Options -Indexes -MultiViews
+
+RewriteEngine On
+RewriteRule ^(?:\.(?!well-known(?:/|$))|(?:migrations|models|vendor|views|controllers/PHPMailer-master)(?:/|$)) - [F,NC]
+RewriteRule ^[^/]+\.(?:sql|lock)$ - [F,NC]
+RewriteRule ^index\.html$ index.php [END,NC]
+RewriteRule ^admin(?:/[^/]+\.html|/?)$ index.php [END,NC]
+RewriteRule ^uploads(?:/.*)?$ controllers/document.php [END,NC]

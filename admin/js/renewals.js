@@ -20,15 +20,6 @@
     }
   }
 
-  /* ---------- drawer (mobile sidebar) ---------- */
-  const sidebar = document.getElementById('sidebar');
-  const overlay = document.getElementById('drawerOverlay');
-  const hamburgerBtn = document.getElementById('hamburgerBtn');
-  function openDrawer() { sidebar.classList.add('open'); overlay.classList.add('open'); }
-  function closeDrawer() { sidebar.classList.remove('open'); overlay.classList.remove('open'); }
-  hamburgerBtn.addEventListener('click', openDrawer);
-  overlay.addEventListener('click', closeDrawer);
-
   /* ---------- mock receipt image generator (stand-in for uploaded photos) ---------- */
   function mockReceiptImage(franchiseName, amount) {
     const svg = `
@@ -67,7 +58,9 @@
 
   function populateFranchises(franchises) {
     const select = document.getElementById('fFranchise');
-    select.innerHTML = '<option value="" disabled selected>Select franchise</option>' + franchises.map(f => `<option value="${f.franchise_id}">${f.franchise_name}</option>`).join('');
+    const placeholder = new Option('Select franchise', '', true, true);
+    placeholder.disabled = true;
+    select.replaceChildren(placeholder, ...franchises.map(franchise => new Option(franchise.franchise_name, franchise.franchise_id)));
   }
 
   function renewalRequestData(r, overrides = {}) {
@@ -180,16 +173,16 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M22 6l-10 7L2 6"/></svg>
             </div>
             <div>
-              <div class="renewal-name">${r.franchise}</div>
+              <div class="renewal-name">${escapeAdminHtml(r.franchise)}</div>
               <div class="renewal-sub">#${String(r.id).padStart(4, '0')}</div>
             </div>
           </div>
         </td>
         <td>${r.year}</td>
         <td>${r.receiptDataUrl
-          ? `<img src="${r.receiptDataUrl}" class="receipt-indicator receipt-thumb-click" data-id="${r.id}" title="View receipt">`
+          ? `<img src="${escapeAdminHtml(r.receiptDataUrl)}" class="receipt-indicator receipt-thumb-click" data-id="${r.id}" title="View receipt">`
           : `<div class="receipt-indicator-empty" title="No receipt"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>`}</td>
-        <td><span class="status-pill ${statusPillClass(r.status)}">${r.status}</span></td>
+        <td><span class="status-pill ${statusPillClass(r.status)}">${escapeAdminHtml(r.status)}</span></td>
         <td class="actions-cell">${actionButtons}</td>
       `;
       tableBody.appendChild(tr);
@@ -217,10 +210,10 @@
           ? 'franchise-status-pending'
           : 'franchise-status-active';
       return `<tr>
-        <td>${franchise.franchise_name}</td>
-        <td>${franchise.owner_name}</td>
+        <td>${escapeAdminHtml(franchise.franchise_name)}</td>
+        <td>${escapeAdminHtml(franchise.owner_name)}</td>
         <td><div class="franchise-expiry"><div>${formatDate(franchise.expiry_date)}</div>${expiryNote}</div></td>
-        <td><span class="status-pill ${statusClass}">${franchise.renewal_status}</span></td>
+        <td><span class="status-pill ${statusClass}">${escapeAdminHtml(franchise.renewal_status)}</span></td>
       </tr>`;
     }).join('');
     franchiseEmptyState.classList.toggle('hidden', matchingFranchises.length !== 0);
@@ -260,9 +253,9 @@
     if (formReceipt.dataUrl) {
       fReceiptArea.innerHTML = `
         <div class="form-receipt-preview">
-          <img id="fReceiptThumb" src="${formReceipt.dataUrl}" title="Click to enlarge">
+          <img id="fReceiptThumb" src="${escapeAdminHtml(formReceipt.dataUrl)}" title="Click to enlarge">
           <div class="frp-meta">
-            <div class="frp-name">${formReceipt.name || 'receipt.jpg'}</div>
+            <div class="frp-name">${escapeAdminHtml(formReceipt.name || 'receipt.jpg')}</div>
             <div class="frp-actions">
               <button type="button" class="frp-link" id="fReceiptReplaceBtn">Replace</button>
               <button type="button" class="frp-remove" id="fReceiptRemoveBtn">Remove</button>
@@ -366,13 +359,13 @@
       receiptPanel.innerHTML = `
         <div class="receipt-preview">
           <div class="receipt-thumb-wrap">
-            <img src="${r.receiptDataUrl}" class="receipt-thumb" id="receiptThumbImg" title="Click to enlarge">
+            <img src="${escapeAdminHtml(r.receiptDataUrl)}" class="receipt-thumb" id="receiptThumbImg" title="Click to enlarge">
           </div>
           <div class="receipt-meta">
             <span class="uploaded-by-tag ${r.uploadedBy === 'Admin' ? 'admin' : 'rider'}">
               ${r.uploadedBy === 'Admin' ? '🛠️ Uploaded by Admin' : '📱 Uploaded by Rider'}
             </span>
-            <div class="receipt-filename">${r.receipt || 'receipt.jpg'}</div>
+            <div class="receipt-filename">${escapeAdminHtml(r.receipt || 'receipt.jpg')}</div>
             <div class="receipt-submitted-at">Submitted: ${r.receiptSubmittedAt ? formatDate(r.receiptSubmittedAt) : '—'}</div>
             <div class="receipt-actions">
               <button type="button" class="btn-sm" id="replaceReceiptBtn">Replace Photo</button>

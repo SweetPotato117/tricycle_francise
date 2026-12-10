@@ -1,11 +1,3 @@
-  const sidebar = document.getElementById('sidebar');
-  const overlay = document.getElementById('drawerOverlay');
-  const hamburgerBtn = document.getElementById('hamburgerBtn');
-  function openDrawer() { sidebar.classList.add('open'); overlay.classList.add('open'); }
-  function closeDrawer() { sidebar.classList.remove('open'); overlay.classList.remove('open'); }
-  hamburgerBtn.addEventListener('click', openDrawer);
-  overlay.addEventListener('click', closeDrawer);
-
   function setActionLoading(button, loading) {
     if (!button) return;
     if (loading) {
@@ -223,15 +215,15 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
             </div>
             <div>
-              <div class="reg-name">${g.franchiseName}</div>
-              <div class="reg-sub">${g.contact}</div>
+              <div class="reg-name">${escapeAdminHtml(g.franchiseName)}</div>
+              <div class="reg-sub">${escapeAdminHtml(g.contact)}</div>
             </div>
           </div>
         </td>
-        <td>${g.owner}</td>
+        <td>${escapeAdminHtml(g.owner)}</td>
         <td>
           <div class="type-chips">
-            ${types.map(t => `<span class="type-chip ${typeChipClass(t)}">${t}</span>`).join('')}
+            ${types.map(t => `<span class="type-chip ${typeChipClass(t)}">${escapeAdminHtml(t)}</span>`).join('')}
           </div>
         </td>
         <td><span class="pending-count-badge">🕒 ${pending.length} pending</span></td>
@@ -335,20 +327,20 @@
       <div class="request-card ${r.status !== 'Pending' ? 'resolved' : ''} ${r.actionType === 'franchise' ? 'franchise-request' : ''}" data-req-id="${r.key}">
         <div class="request-top">
           <div class="request-title-group">
-            <div class="request-title">${r.title}</div>
+            <div class="request-title">${escapeAdminHtml(r.title)}</div>
             <div class="request-meta">
-              <span class="type-chip ${typeChipClass(r.type)}">${r.type}</span>
+              <span class="type-chip ${typeChipClass(r.type)}">${escapeAdminHtml(r.type)}</span>
               <span class="request-time">${formatDate(r.submittedAt)}</span>
             </div>
           </div>
-          <span class="status-pill ${statusPillClass(r.status)}">${r.status}</span>
+          <span class="status-pill ${statusPillClass(r.status)}">${escapeAdminHtml(r.status)}</span>
         </div>
         ${r.actionType === 'franchise' ? `<div class="review-summary"><span class="review-summary-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span><strong>Franchise application</strong><small>Confirm the applicant details and payment receipt before accepting.</small></span></div>` : ''}
-        <div class="request-desc">${r.description}</div>
+        <div class="request-desc">${escapeAdminHtml(r.description)}</div>
         <div class="doc-strip">
           ${r.docs.map(d => d.value
-            ? `<div class="doc-thumb-wrap"><div class="doc-caption">${d.label}</div><strong>${d.value}</strong></div>`
-            : `<div class="doc-thumb-wrap"><img src="${d.img}" data-src="${d.img}" class="req-doc-thumb" title="Click to enlarge"><div class="doc-caption">${d.label}</div></div>`
+            ? `<div class="doc-thumb-wrap"><div class="doc-caption">${escapeAdminHtml(d.label)}</div><strong>${escapeAdminHtml(d.value)}</strong></div>`
+            : `<div class="doc-thumb-wrap"><img src="${escapeAdminHtml(d.img)}" data-src="${escapeAdminHtml(d.img)}" class="req-doc-thumb" title="Click to enlarge"><div class="doc-caption">${escapeAdminHtml(d.label)}</div></div>`
           ).join('')}
         </div>
         ${r.status === 'Pending' ? `
@@ -375,7 +367,7 @@
         ${r.status === 'Denied' ? `
           <div class="denial-box">
             <div class="dlabel">Reason Provided</div>
-            <div class="dtext">${r.denialReason || '—'}</div>
+            <div class="dtext">${escapeAdminHtml(r.denialReason || '—')}</div>
           </div>
         ` : ''}
       </div>

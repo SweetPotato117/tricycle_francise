@@ -1,10 +1,14 @@
 <?php
-session_start();
 header('Content-Type: application/json; charset=utf-8');
 
 $modelsPath = __DIR__ . '/../models';
 set_include_path($modelsPath . PATH_SEPARATOR . get_include_path());
 require_once $modelsPath . '/functions.php';
+require_once $modelsPath . '/admin_access.php';
+
+requireAdmin($conn, ['Super Admin']);
+requireAppMethod(['GET', 'POST']);
+
 
 function respond($payload, $status = 200)
 {
@@ -28,13 +32,6 @@ function resolveAccountId($data)
 	$id = $data['admin_id'] ?? $data['id'] ?? null;
 	$id = filter_var($id, FILTER_VALIDATE_INT);
 	return $id === false ? null : (int) $id;
-}
-
-function requireSuperAdmin()
-{
-	if (empty($_SESSION['admin_id']) || ($_SESSION['admin_role'] ?? '') !== 'Super Admin') {
-		respond(['success' => false, 'message' => 'Super Admin access required.'], 403);
-	}
 }
 
 function ensureAdminAddressColumn()
@@ -115,7 +112,6 @@ function currentAdminInfo()
 }
 
 try {
-	requireSuperAdmin();
 	ensureAdminAddressColumn();
 	ensureAdminMiddleNameColumn();
 	if ($_SERVER['REQUEST_METHOD'] === 'GET') listAccounts();

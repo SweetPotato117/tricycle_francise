@@ -1,21 +1,27 @@
-    html, body {
-      margin: 0;
-      min-height: 100%;
-      background: #f4f6f9;
-      font-family: Arial, sans-serif;
-    }
-    body {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      color: #16283d;
-    }
-    .redirect-box {
-      text-align: center;
-      padding: 24px 32px;
-      border-radius: 16px;
-      background: #fff;
-      box-shadow: 0 10px 24px rgba(10,37,64,0.08);
-    }
-  
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: #f4f6f9;
+  color: #16283d;
+  font: 1rem Arial, sans-serif;
+}
+
+.redirect-box {
+  padding: 24px;
+  text-align: center;
+}
+
+.redirect-box a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #1f5799;
+  font-weight: 700;
+}
+
+.redirect-box a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

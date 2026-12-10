@@ -20,15 +20,6 @@
     }
   }
 
-  /* ---------- drawer (mobile sidebar) ---------- */
-  const sidebar = document.getElementById('sidebar');
-  const overlay = document.getElementById('drawerOverlay');
-  const hamburgerBtn = document.getElementById('hamburgerBtn');
-  function openDrawer() { sidebar.classList.add('open'); overlay.classList.add('open'); }
-  function closeDrawer() { sidebar.classList.remove('open'); overlay.classList.remove('open'); }
-  hamburgerBtn.addEventListener('click', openDrawer);
-  overlay.addEventListener('click', closeDrawer);
-
   /* ---------- data loaded from the tricycle and assignment tables ---------- */
   const colorMap = { Red: '#E5484D', Blue: '#2456C7', Black: '#1B2A4A', White: '#E7E9EC', Green: '#2E9E4F', Yellow: '#F2B90F', Silver: '#B9BEC7', Maroon: '#7A1F2B' };
   const tricycleApi = '../controllers/tricycle_management.php';
@@ -47,8 +38,8 @@
     const driverSelect = document.getElementById('fDriver');
     const franchiseSelect = document.getElementById('fFranchise');
     const riderSelect = document.getElementById('fRider');
-    driverSelect.innerHTML = '<option value="">Unassigned</option>' + result.drivers.filter(d => d.status === 'Approved').map(d => `<option value="${d.driver_id}">${d.full_name}</option>`).join('');
-    franchiseSelect.innerHTML = '<option value="">Unassigned</option>' + result.franchises.map(f => `<option value="${f.franchise_id}">${f.franchise_name}</option>`).join('');
+    driverSelect.replaceChildren(new Option('Unassigned', ''), ...result.drivers.filter(d => d.status === 'Approved').map(d => new Option(d.full_name, d.driver_id)));
+    franchiseSelect.replaceChildren(new Option('Unassigned', ''), ...result.franchises.map(f => new Option(f.franchise_name, f.franchise_id)));
     riderSelect.replaceChildren(new Option('Unassigned', ''), ...result.riders.map(r => new Option(`${r.full_name} (${r.email})`, r.rider_id)));
   }
 
@@ -145,17 +136,17 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h6l3-8h4"/><path d="M9 9h4l2 8"/><path d="M9 9V6h3"/></svg>
             </div>
             <div>
-              <div class="trike-brand">${t.brand}</div>
+              <div class="trike-brand">${escapeAdminHtml(t.brand)}</div>
               <div class="trike-sub">#${String(t.id).padStart(4, '0')}</div>
             </div>
           </div>
         </td>
-        <td><span class="mono">${t.sticker || '—'}</span></td>
-        <td><span class="plate-pill">${t.plate}</span></td>
-        <td><span class="mono">${t.engine}</span></td>
-        <td><span class="mono">${t.chassis}</span></td>
-        <td class="rider-cell">${riderName || '<span class="link-value">Unassigned</span>'}</td>
-        <td>${t.franchise ? t.franchise : '<span class="link-value">Unassigned</span>'}</td>
+        <td><span class="mono">${escapeAdminHtml(t.sticker || '—')}</span></td>
+        <td><span class="plate-pill">${escapeAdminHtml(t.plate)}</span></td>
+        <td><span class="mono">${escapeAdminHtml(t.engine)}</span></td>
+        <td><span class="mono">${escapeAdminHtml(t.chassis)}</span></td>
+        <td class="rider-cell">${riderName ? escapeAdminHtml(riderName) : '<span class="link-value">Unassigned</span>'}</td>
+        <td>${t.franchise ? escapeAdminHtml(t.franchise) : '<span class="link-value">Unassigned</span>'}</td>
         ${actions}
       `;
       tableBody.appendChild(tr);
@@ -314,10 +305,11 @@
     if (!t) return;
     document.getElementById('vBrand').textContent = t.brand;
     document.getElementById('vSticker').textContent = t.sticker || '—';
-    document.getElementById('vPlate').innerHTML = `<span class="plate-pill">${t.plate}</span>`;
+    document.getElementById('vPlate').innerHTML = `<span class="plate-pill">${escapeAdminHtml(t.plate)}</span>`;
     document.getElementById('vEngine').textContent = t.engine;
     document.getElementById('vChassis').textContent = t.chassis;
-    document.getElementById('vColor').innerHTML = `<span class="color-chip"><span class="color-dot" style="background:${colorMap[t.color] || '#999'}"></span>${t.color || '—'}</span>`;
+    const swatch = Object.hasOwn(colorMap, t.color) ? colorMap[t.color] : '#999';
+    document.getElementById('vColor').innerHTML = `<span class="color-chip"><span class="color-dot" style="background:${swatch}"></span>${escapeAdminHtml(t.color || '—')}</span>`;
     document.getElementById('vId').textContent = `#${String(t.id).padStart(4, '0')}`;
     document.getElementById('vRider').textContent = (isOwnerSubmission ? t.owner : t.rider) || 'Unassigned';
     document.getElementById('vFranchise').textContent = t.franchise || 'Unassigned';

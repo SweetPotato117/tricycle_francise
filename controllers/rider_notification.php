@@ -1,8 +1,11 @@
 <?php
-session_start();
+$modelsPath = __DIR__ . '/../models';
+require_once $modelsPath . '/admin_access.php';
+startAppSession();
+sendPrivateNoStore();
+requireAppMethod(['GET', 'POST']);
 header('Content-Type: application/json; charset=utf-8');
 
-$modelsPath = __DIR__ . '/../models';
 set_include_path($modelsPath . PATH_SEPARATOR . get_include_path());
 require_once $modelsPath . '/functions.php';
 require_once $modelsPath . '/notifications.php';
@@ -43,18 +46,17 @@ function getAdminEmail()
 }
 
 try {
+	$admin = currentAdmin($conn);
+	$rider = $admin ? null : currentRider($conn);
+	if (!$admin && !$rider) respond(['success' => false, 'message' => 'Valid account login required.'], 401);
+	$email = trim($admin['email'] ?? $rider['email']);
+	if (!filter_var($email, FILTER_VALIDATE_EMAIL)
+		|| ($rider && getRecord('admins', 'LOWER(TRIM(email)) = LOWER(?)', [$email]))) {
+		respond(['success' => false, 'message' => 'This account cannot access notifications.'], 403);
+	}
+
 	// Handle GET - retrieve notifications for rider email
 	if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-		$email = $_GET['email'] ?? $_SESSION['rider_email'] ?? null;
-		
-		if (!$email) {
-			respond(['success' => false, 'message' => 'Email required.'], 400);
-		}
-		
-		if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-			respond(['success' => false, 'message' => 'Invalid email format.'], 400);
-		}
-		
 		$notifications = getNotificationsForEmail($email, 50);
 		$unreadCount = getUnreadNotificationCount($email);
 		
@@ -70,26 +72,20 @@ try {
 	$action = $data['action'] ?? '';
 
 	if ($action === 'apply_franchise') {
-		$rider_name = trim($data['rider_name'] ?? '');
-		$rider_email = trim($data['rider_email'] ?? '');
-		$franchise_name = trim($data['franchise_name'] ?? '');
-		$franchise_id = filter_var($data['franchise_id'] ?? null, FILTER_VALIDATE_INT);
-		
-		if (!$rider_name || !$rider_email || !$franchise_name) {
-			respond(['success' => false, 'message' => 'All fields are required.'], 422);
+		$rider_name = $rider['full_name'] ?? $_SESSION['admin_name'];
+		$franchise_name = is_string($data['franchise_name'] ?? null) ? trim($data['franchise_name']) : '';
+		$franchise_id = filter_var($data['franchise_id'] ?? null, FILTER_VALIDATE_INT) ?: null;
+		$rider_id = $rider['rider_id'] ?? null;
+		if ($franchise_name === '') respond(['success' => false, 'message' => 'Franchise name is required.'], 422);
+		if ($franchise_id && !getRecord('franchises', 'franchise_id = ? AND owner_email = ?', [$franchise_id, $email])) {
+			respond(['success' => false, 'message' => 'Franchise not found.'], 404);
 		}
-		
-		if (!filter_var($rider_email, FILTER_VALIDATE_EMAIL)) {
-			respond(['success' => false, 'message' => 'Invalid email format.'], 422);
-		}
-		
-		global $conn;
-		
+
 		// Create franchise application record
-		$appQuery = "INSERT INTO franchise_applications (rider_name, rider_email, franchise_id, franchise_name, status, application_date) 
-		             VALUES (?, ?, ?, ?, 'Pending', NOW())";
+		$appQuery = "INSERT INTO franchise_applications (rider_id, rider_name, rider_email, franchise_id, franchise_name, status, application_date)
+		             VALUES (?, ?, ?, ?, ?, 'Pending', NOW())";
 		$appStmt = mysqli_prepare($conn, $appQuery);
-		mysqli_stmt_bind_param($appStmt, "ssIs", $rider_name, $rider_email, $franchise_id, $franchise_name);
+		mysqli_stmt_bind_param($appStmt, "issis", $rider_id, $rider_name, $email, $franchise_id, $franchise_name);
 		
 		if (!mysqli_stmt_execute($appStmt)) {
 			mysqli_stmt_close($appStmt);
@@ -106,7 +102,7 @@ try {
 			$admin_email = getAdminEmail();
 		}
 		
-		notifyFranchiseApplication($rider_name, $rider_email, $franchise_name, $admin_email);
+		notifyFranchiseApplication($rider_name, $email, $franchise_name, $admin_email);
 		
 		respond([
 			'success' => true,
@@ -118,22 +114,15 @@ try {
 	if ($action === 'read_notification') {
 		$notif_id = filter_var($data['notification_id'] ?? null, FILTER_VALIDATE_INT);
 		
-		if (!$notif_id) {
+		if (!$notif_id || !getRecord('notifications', 'notification_id = ? AND recipient_email = ?', [$notif_id, $email])) {
 			respond(['success' => false, 'message' => 'Notification not found.'], 404);
 		}
 		
-		updateRecord('notifications', ['is_read' => 1], 'notification_id = ?', [$notif_id]);
+		updateRecord('notifications', ['is_read' => 1], 'notification_id = ? AND recipient_email = ?', [$notif_id, $email]);
 		respond(['success' => true]);
 	}
 
 	if ($action === 'mark_all_read') {
-		$email = trim($data['email'] ?? $_SESSION['rider_email'] ?? '');
-		
-		if (!$email || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-			respond(['success' => false, 'message' => 'Email required.'], 400);
-		}
-		
-		global $conn;
 		$query = "UPDATE notifications SET is_read = 1 WHERE recipient_email = ? AND is_read = 0";
 		$stmt = mysqli_prepare($conn, $query);
 		mysqli_stmt_bind_param($stmt, "s", $email);

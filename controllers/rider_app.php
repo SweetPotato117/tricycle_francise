@@ -1,20 +1,10 @@
 <?php
-session_set_cookie_params([
-    'lifetime' => 0,
-    'path' => '/',
-    'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
-    'httponly' => true,
-    'samesite' => 'Lax'
-]);
-session_start();
-if (!empty($_SESSION['admin_id']) && (!isset($_SESSION['login_source']) || $_SESSION['login_source'] === 'admin')) {
-    $_SESSION['login_source'] = 'admin';
-    $_SESSION['rider_id'] = (int) $_SESSION['admin_id'];
-    $_SESSION['rider_name'] = $_SESSION['admin_name'] ?? $_SESSION['admin_username'] ?? 'Admin';
-    $_SESSION['rider_email'] = $_SESSION['admin_email'] ?? '';
-}
-header('Content-Type: application/json; charset=utf-8');
 $modelsPath = __DIR__ . '/../models';
+require_once $modelsPath . '/admin_access.php';
+startAppSession();
+sendPrivateNoStore();
+requireAppMethod(['GET', 'POST']);
+header('Content-Type: application/json; charset=utf-8');
 set_include_path($modelsPath . PATH_SEPARATOR . get_include_path());
 require_once $modelsPath . '/functions.php';
 require_once $modelsPath . '/franchise_dates.php';
@@ -194,12 +184,20 @@ function ensureProfileMiddleNameColumn($table, $afterColumn) {
 function ownedFranchise() {
     $email = currentAccountEmail();
     if (!$email) return null;
+    if ($_SESSION['login_source'] === 'rider' && getRecord('admins', 'LOWER(TRIM(email)) = LOWER(?)', [$email])) return null;
     return getRecord('franchises', 'owner_email = ? ORDER BY franchise_id DESC LIMIT 1', [$email]);
 }
-function pendingApplication() { ensureApplicationsTable(); return getRecord('franchise_applications', 'rider_id = ? AND status = ? ORDER BY application_id DESC LIMIT 1', [(int) $_SESSION['rider_id'], 'Pending']); }
+function pendingApplication() {
+    ensureApplicationsTable();
+    if ($_SESSION['login_source'] === 'admin') {
+        return getRecord('franchise_applications', 'rider_email = ? AND (rider_id IS NULL OR rider_id = ?) AND status = ? ORDER BY application_id DESC LIMIT 1', [currentAccountEmail(), $_SESSION['admin_id'], 'Pending']);
+    }
+    return getRecord('franchise_applications', 'rider_id = ? AND status = ? ORDER BY application_id DESC LIMIT 1', [$_SESSION['rider_id'], 'Pending']);
+}
 function currentNotifications() {
     $email = currentAccountEmail();
     if (!$email || !filter_var($email, FILTER_VALIDATE_EMAIL)) return [];
+    if ($_SESSION['login_source'] === 'rider' && getRecord('admins', 'LOWER(TRIM(email)) = LOWER(?)', [$email])) return [];
     return getNotificationsForEmail($email, 50);
 }
 function getRenewalsForCurrentRider() {
@@ -420,7 +418,8 @@ function createFranchiseApplication($data) {
     $cedula = saveDataUrlUpload($validatedImages['Cedula'], 'franchise_application_cedula');
     $licensePhoto = saveDataUrlUpload($validatedImages["Driver's license front"], 'franchise_application_drivers_license_front');
     $licenseBackPhoto = saveDataUrlUpload($validatedImages["Driver's license back"], 'franchise_application_drivers_license_back');
-    $id = insertSomething('franchise_applications', ['rider_id' => (int) $_SESSION['rider_id'], 'rider_name' => $_SESSION['rider_name'], 'rider_email' => $_SESSION['rider_email'], 'franchise_name' => $name, 'address' => trim($data['address'] ?? ''), 'issue_date' => $issue, 'expiry_date' => $expiry, 'receipt_photo' => $receipt, 'cedula_document' => $cedula, 'drivers_license' => $driversLicense, 'drivers_license_photo' => $licensePhoto, 'drivers_license_back_photo' => $licenseBackPhoto, 'status' => 'Pending']);
+    $applicantId = $_SESSION['login_source'] === 'rider' ? $_SESSION['rider_id'] : null;
+    $id = insertSomething('franchise_applications', ['rider_id' => $applicantId, 'rider_name' => $_SESSION['rider_name'], 'rider_email' => $_SESSION['rider_email'], 'franchise_name' => $name, 'address' => trim($data['address'] ?? ''), 'issue_date' => $issue, 'expiry_date' => $expiry, 'receipt_photo' => $receipt, 'cedula_document' => $cedula, 'drivers_license' => $driversLicense, 'drivers_license_photo' => $licensePhoto, 'drivers_license_back_photo' => $licenseBackPhoto, 'status' => 'Pending']);
     notifySuperAdminsOfSubmission('Franchise', 'New Franchise Application', $_SESSION['rider_name'] . " submitted a franchise application for '$name'.", $id);
     respond(['success' => true, 'id' => $id], 201);
 }
@@ -946,10 +945,7 @@ function changeAccountPassword($data) {
     $table = $isAdmin ? 'admins' : 'riders';
     $idColumn = $isAdmin ? 'admin_id' : 'rider_id';
     $account = $accountId > 0 ? getRecord($table, "$idColumn = ? AND status = ?", [$accountId, 'Active']) : null;
-    $currentPasswordMatches = $account && !empty($account['password']) && (
-        password_verify($currentPassword, $account['password'])
-        || ($isAdmin && hash_equals((string) $account['password'], $currentPassword))
-    );
+    $currentPasswordMatches = $account && matchesPasswordHash($currentPassword, $account['password']);
     if (!$currentPasswordMatches) respond(['success' => false, 'message' => 'Current password is incorrect.'], 422);
     $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
     if ($passwordHash === false) throw new RuntimeException('Unable to hash account password.');
@@ -972,11 +968,14 @@ function changeAccountPassword($data) {
 }
 try {
     $loginSource = $_SESSION['login_source'] ?? 'rider';
-    $hasAdminSession = $loginSource === 'admin' && !empty($_SESSION['admin_id']);
-    $hasRiderSession = $loginSource === 'rider'
-        && !empty($_SESSION['rider_id'])
-        && trim((string) ($_SESSION['rider_email'] ?? '')) !== '';
-    if (!$hasAdminSession && !$hasRiderSession) respond(['success' => false, 'message' => 'Valid account login required.'], 401);
+    $admin = currentAdmin($conn);
+    if ($admin) {
+        $_SESSION['rider_id'] = (int) $admin['admin_id'];
+        $_SESSION['rider_name'] = $_SESSION['admin_name'];
+        $_SESSION['rider_email'] = $admin['email'];
+    } elseif (!currentRider($conn)) {
+        respond(['success' => false, 'message' => 'Valid account login required.'], 401);
+    }
     if ($_SERVER['REQUEST_METHOD'] === 'GET') listData();
     $data = requestData();
     if (($data['action'] ?? '') === 'update-profile-photo') updateRiderProfilePhoto($data);
@@ -1007,8 +1006,11 @@ try {
             $adminId = (int) $_SESSION['admin_id'];
             $admin = getRecord('admins', 'admin_id = ? AND status = ?', [$adminId, 'Active']);
             if (!$admin) respond(['success' => false, 'message' => 'Admin account not found.'], 404);
-            $duplicateEmail = getRecord('admins', 'admin_id != ? AND email = ? LIMIT 1', [$adminId, $email]);
-            if ($duplicateEmail) respond(['success' => false, 'message' => 'Another account is already using that email address.'], 409);
+            if (strcasecmp(trim($admin['email']), $email) !== 0 && (
+                getRecord('admins', 'LOWER(TRIM(email)) = LOWER(?)', [$email])
+                || getRecord('riders', 'LOWER(TRIM(email)) = LOWER(?)', [$email])
+                || getRecord('franchises', 'LOWER(TRIM(owner_email)) = LOWER(?)', [$email])
+            )) respond(['success' => false, 'message' => 'This email is already associated with an account or franchise.'], 409);
             $nameParts = preg_split('/\\s+/', $name, 2);
             $updated = updateRecord('admins', [
                 'first_name' => $nameParts[0],
@@ -1023,9 +1025,13 @@ try {
             global $conn;
             $rider = getRecord('riders', 'rider_id = ? AND status = ?', [$id, 'Active']);
             if (!$rider) respond(['success' => false, 'message' => 'Rider account not found.'], 404);
-            $duplicateEmail = getRecord('riders', 'rider_id != ? AND email = ? LIMIT 1', [$id, $email]);
-            if ($duplicateEmail) respond(['success' => false, 'message' => 'Another rider account is already using that email address.'], 409);
+            if (strcasecmp(trim($rider['email']), $email) !== 0 && (
+                getRecord('riders', 'LOWER(TRIM(email)) = LOWER(?)', [$email])
+                || getRecord('admins', 'LOWER(TRIM(email)) = LOWER(?)', [$email])
+                || getRecord('franchises', 'LOWER(TRIM(owner_email)) = LOWER(?)', [$email])
+            )) respond(['success' => false, 'message' => 'This email is already associated with an account or franchise.'], 409);
             if ($email !== $rider['email']) ensureApplicationsTable();
+            $oldEmailIsAdmin = getRecord('admins', 'LOWER(TRIM(email)) = LOWER(?)', [$rider['email']]);
             mysqli_begin_transaction($conn);
             try {
                 $updated = updateRecord('riders', [
@@ -1036,7 +1042,7 @@ try {
                 ], 'rider_id = ?', [$id]);
                 if (!$updated) throw new RuntimeException('Unable to update rider profile.');
                 if ($email !== $rider['email']) {
-                    if (!updateRecord('franchises', ['owner_email' => $email], 'owner_email = ?', [$rider['email']])) {
+                    if (!$oldEmailIsAdmin && !updateRecord('franchises', ['owner_email' => $email], 'owner_email = ?', [$rider['email']])) {
                         throw new RuntimeException('Unable to update rider franchise contact details.');
                     }
                     if (!updateRecord('franchise_applications', ['rider_email' => $email], 'rider_id = ?', [$id])) {

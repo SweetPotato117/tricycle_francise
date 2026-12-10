@@ -1,10 +1,14 @@
 <?php
-session_start();
 header('Content-Type: application/json; charset=utf-8');
 
 $modelsPath = __DIR__ . '/../models';
 set_include_path($modelsPath . PATH_SEPARATOR . get_include_path());
 require_once $modelsPath . '/functions.php';
+require_once $modelsPath . '/admin_access.php';
+
+requireAdmin($conn);
+requireAppMethod(['GET', 'POST']);
+
 require_once $modelsPath . '/notifications.php';
 require_once $modelsPath . '/notification_triggers.php';
 require_once $modelsPath . '/upload.php';
@@ -30,11 +34,7 @@ function currentAdminId()
 
 function isSuperAdmin()
 {
-	if (trim((string) ($_SESSION['admin_role'] ?? '')) === 'Super Admin') return true;
-	$adminId = currentAdminId();
-	if (!$adminId) return false;
-	$admin = getRecord('admins', 'admin_id = ? AND status = ?', [$adminId, 'Active']);
-	return trim((string) ($admin['role'] ?? '')) === 'Super Admin';
+	return $_SESSION['admin_role'] === 'Super Admin';
 }
 
 function ensureTricycleStatusColumn()
@@ -184,6 +184,9 @@ function validateActiveDriver($driverId)
 	if (!$driverId) return null;
 	$driver = getRecord('drivers', 'driver_id = ? AND status = ?', [(int) $driverId, 'Approved']);
 	if (!$driver) respond(['success' => false, 'message' => 'Only active drivers can be assigned to a tricycle.'], 422);
+	if (!isSuperAdmin() && (int) ($driver['admin_id'] ?? 0) !== currentAdminId()) {
+		respond(['success' => false, 'message' => 'You can only assign drivers managed by your account.'], 403);
+	}
 	return (int) $driverId;
 }
 
@@ -194,6 +197,15 @@ function validateRider($riderId)
 		respond(['success' => false, 'message' => 'The selected rider was not found.'], 422);
 	}
 	return (int) $riderId;
+}
+
+function validateFranchiseAssignment($franchiseId)
+{
+	if (!$franchiseId) return null;
+	if (!getRecord('franchises', 'franchise_id = ?', [$franchiseId])) {
+		respond(['success' => false, 'message' => 'The selected franchise was not found.'], 422);
+	}
+	return $franchiseId;
 }
 
 function duplicateTricycleMessage($duplicate, $payload)
@@ -250,7 +262,9 @@ function listTricycles()
 	$tricycles = getAllRecords('tricycles', $tricycleQuery, $tricycleParams);
 	$drivers = isSuperAdmin() ? getAllRecords('drivers', 'ORDER BY driver_id DESC') : getAllRecords('drivers', 'WHERE admin_id = ? ORDER BY driver_id DESC', [$adminId]);
 	$franchises = getAllRecords('franchises');
-	$riders = getAllRecords('riders', 'ORDER BY full_name');
+	$riderResult = mysqli_query($GLOBALS['conn'], 'SELECT rider_id, full_name, email FROM riders ORDER BY full_name');
+	$riders = mysqli_fetch_all($riderResult, MYSQLI_ASSOC);
+	mysqli_free_result($riderResult);
 	$driverNames = [];
 	$franchiseNames = [];
 	$riderNames = [];
@@ -297,8 +311,15 @@ function listTricycles()
 		'isSuperAdmin' => isSuperAdmin(),
 		'tricycles' => $tricycles,
 		'ownerTricycles' => $ownerTricycles,
-		'drivers' => $drivers,
-		'franchises' => $franchises,
+		'drivers' => array_map(fn($driver) => [
+			'driver_id' => (int) $driver['driver_id'],
+			'full_name' => $driver['full_name'],
+			'status' => $driver['status']
+		], $drivers),
+		'franchises' => array_map(fn($franchise) => [
+			'franchise_id' => (int) $franchise['franchise_id'],
+			'franchise_name' => $franchise['franchise_name']
+		], $franchises),
 		'riders' => $riders
 	]);
 }
@@ -405,16 +426,16 @@ try {
 		ensureTricycleRiderColumn();
 		ensureTricycleDocumentColumns();
 		$adminId = currentAdminId();
-		if (!$adminId) respond(['success' => false, 'message' => 'Admin session required.'], 401);
 		$payload = tricyclePayload($data);
 		$driverId = validateActiveDriver(idValue($data['driver_id'] ?? null));
+		$franchiseId = validateFranchiseAssignment(idValue($data['franchise_id'] ?? null));
 		$payload['rider_id'] = validateRider(idValue($data['rider_id'] ?? null));
 		$duplicate = getRecord('tricycles', 'plate_number = ? OR engine_number = ? OR chassis_number = ? OR sticker_number = ?', [$payload['plate_number'], $payload['engine_number'], $payload['chassis_number'], $payload['sticker_number']]);
 		if ($duplicate) respond(['success' => false, 'message' => duplicateTricycleMessage($duplicate, $payload)], 409);
 		$payload['admin_id'] = $adminId;
 		$tricycleId = insertSomething('tricycles', $payload);
 		replaceAssignment('driver_tricycle', 'driver_id', $tricycleId, $driverId);
-		replaceAssignment('franchise_tricycle', 'franchise_id', $tricycleId, idValue($data['franchise_id'] ?? null));
+		replaceAssignment('franchise_tricycle', 'franchise_id', $tricycleId, $franchiseId);
 		respond(['success' => true, 'id' => $tricycleId], 201);
 	}
 
@@ -428,6 +449,7 @@ try {
 		if (!isSuperAdmin() && (int) $existing['admin_id'] !== currentAdminId()) respond(['success' => false, 'message' => 'You can only edit your own tricycle records.'], 403);
 		$payload = tricyclePayload($data);
 		$driverId = validateActiveDriver(idValue($data['driver_id'] ?? null));
+		$franchiseId = validateFranchiseAssignment(idValue($data['franchise_id'] ?? null));
 		$payload['rider_id'] = validateRider(idValue($data['rider_id'] ?? null));
 		$duplicate = getRecord('tricycles', 'tricycle_id != ? AND (plate_number = ? OR engine_number = ? OR chassis_number = ? OR sticker_number = ?)', [$id, $payload['plate_number'], $payload['engine_number'], $payload['chassis_number'], $payload['sticker_number']]);
 		if ($duplicate) respond(['success' => false, 'message' => duplicateTricycleMessage($duplicate, $payload)], 409);
@@ -435,10 +457,10 @@ try {
 		$existingFranchiseAssignment = getRecord('franchise_tricycle', 'tricycle_id = ?', [$id]);
 		updateRecord('tricycles', $payload, 'tricycle_id = ?', [$id]);
 		replaceAssignment('driver_tricycle', 'driver_id', $id, $driverId);
-		replaceAssignment('franchise_tricycle', 'franchise_id', $id, idValue($data['franchise_id'] ?? null));
+		replaceAssignment('franchise_tricycle', 'franchise_id', $id, $franchiseId);
 		$adminEmail = getAdminEmailByTricycleId($id) ?: getAdminEmail();
-		$assignmentChanged = (int) ($existingDriverAssignment['driver_id'] ?? 0) !== (int) ($data['driver_id'] ?? 0)
-			|| (int) ($existingFranchiseAssignment['franchise_id'] ?? 0) !== (int) ($data['franchise_id'] ?? 0);
+		$assignmentChanged = (int) ($existingDriverAssignment['driver_id'] ?? 0) !== (int) $driverId
+			|| (int) ($existingFranchiseAssignment['franchise_id'] ?? 0) !== (int) $franchiseId;
 		$detailsChanged = $assignmentChanged;
 		foreach ($payload as $field => $value) {
 			if ((string) ($existing[$field] ?? '') !== (string) $value) {

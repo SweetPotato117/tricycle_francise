@@ -4,6 +4,11 @@
  * Run this ONCE to set everything up
  */
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../models/dbconn.php';

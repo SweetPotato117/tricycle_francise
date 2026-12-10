@@ -20,15 +20,6 @@
     }
   }
 
-  /* ---------- drawer (mobile sidebar) ---------- */
-  const sidebar = document.getElementById('sidebar');
-  const overlay = document.getElementById('drawerOverlay');
-  const hamburgerBtn = document.getElementById('hamburgerBtn');
-  function openDrawer() { sidebar.classList.add('open'); overlay.classList.add('open'); }
-  function closeDrawer() { sidebar.classList.remove('open'); overlay.classList.remove('open'); }
-  hamburgerBtn.addEventListener('click', openDrawer);
-  overlay.addEventListener('click', closeDrawer);
-
   /* ---------- lightbox ---------- */
   const lightboxOverlay = document.getElementById('lightboxOverlay');
   const lightboxImg = document.getElementById('lightboxImg');
@@ -91,9 +82,9 @@
   const filterTabs = document.getElementById('filterTabs');
 
   function populateOwnerAccounts() {
-    document.getElementById('fOwner').innerHTML = '<option value="" selected disabled>Select an Admin username</option>' + ownerAccounts
-      .map(account => `<option value="${account.username}">${account.username}</option>`)
-      .join('');
+    const placeholder = new Option('Select an Admin username', '', true, true);
+    placeholder.disabled = true;
+    document.getElementById('fOwner').replaceChildren(placeholder, ...ownerAccounts.map(account => new Option(account.username, account.username)));
   }
 
   document.getElementById('fOwner').addEventListener('change', event => {
@@ -162,13 +153,13 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
             </div>
             <div>
-              <div class="franchise-name">${f.name}</div>
+              <div class="franchise-name">${escapeAdminHtml(f.name)}</div>
               <div class="franchise-sub">#${String(f.id).padStart(4, '0')}</div>
             </div>
           </div>
         </td>
-        <td>${f.owner}</td>
-        <td>${f.address || '—'}</td>
+        <td>${escapeAdminHtml(f.owner)}</td>
+        <td>${escapeAdminHtml(f.address || '—')}</td>
         <td>${formatDate(f.issue)}</td>
         <td>
           <div class="expiry-cell">
@@ -177,7 +168,7 @@
           </div>
         </td>
         <td><span class="trike-count">🛺 ${f.tricycles.length}</span></td>
-        <td><span class="status-pill ${statusPillClass(f.status)}">${f.status}</span></td>
+        <td><span class="status-pill ${statusPillClass(f.status)}">${escapeAdminHtml(f.status)}</span></td>
         <td class="actions-cell">
           <button class="icon-btn view-btn" data-id="${f.id}" title="View">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -246,9 +237,9 @@
     if (formReceipt.dataUrl) {
       fReceiptArea.innerHTML = `
         <div class="form-receipt-preview">
-          <img id="fReceiptThumb" src="${formReceipt.dataUrl}" title="Click to enlarge">
+          <img id="fReceiptThumb" src="${escapeAdminHtml(formReceipt.dataUrl)}" title="Click to enlarge">
           <div class="frp-meta">
-            <div class="frp-name">${formReceipt.name || 'receipt.jpg'}</div>
+            <div class="frp-name">${escapeAdminHtml(formReceipt.name || 'receipt.jpg')}</div>
             <div class="frp-actions">
               <button type="button" class="frp-link" id="fReceiptReplaceBtn">Replace</button>
               <button type="button" class="frp-remove" id="fReceiptRemoveBtn">Remove</button>
@@ -375,7 +366,7 @@
     const f = franchises.find(x => x.id === id);
     if (!f) return;
     document.getElementById('vName').textContent = f.name;
-    document.getElementById('vStatus').innerHTML = `<span class="status-pill ${statusPillClass(f.status)}">${f.status}</span>`;
+    document.getElementById('vStatus').innerHTML = `<span class="status-pill ${statusPillClass(f.status)}">${escapeAdminHtml(f.status)}</span>`;
     document.getElementById('vOwner').textContent = f.owner;
     document.getElementById('vOwnerEmail').textContent = f.ownerEmail || '—';
     document.getElementById('vId').textContent = `#${String(f.id).padStart(4, '0')}`;
@@ -390,7 +381,7 @@
       trikesEl.innerHTML = f.tricycles.map(plate => `
         <div class="trike-row">
           <span class="tname">🛺 Tricycle</span>
-          <span class="plate-tag">${plate}</span>
+          <span class="plate-tag">${escapeAdminHtml(plate)}</span>
         </div>
       `).join('');
     }
@@ -399,11 +390,11 @@
     if (f.receiptDataUrl) {
       vReceiptArea.innerHTML = `
         <div class="form-receipt-preview">
-          <img id="vReceiptThumb" src="${f.receiptDataUrl}" title="Click to enlarge">
+          <img id="vReceiptThumb" src="${escapeAdminHtml(f.receiptDataUrl)}" title="Click to enlarge">
           <div class="frp-meta">
-            <div class="frp-name">${f.receipt || 'receipt.jpg'}</div>
+            <div class="frp-name">${escapeAdminHtml(f.receipt || 'receipt.jpg')}</div>
             <div class="frp-actions">
-              <span style="font-size:12.5px; color: var(--text-gray);">${f.receiptUploadedBy ? 'Uploaded by ' + f.receiptUploadedBy : ''}</span>
+              <span style="font-size:12.5px; color: var(--text-gray);">${f.receiptUploadedBy ? 'Uploaded by ' + escapeAdminHtml(f.receiptUploadedBy) : ''}</span>
             </div>
           </div>
         </div>
@@ -432,7 +423,7 @@
     if (!f) return;
     deletingId = id;
     deleteModalTitle.textContent = 'Remove Franchise';
-    deleteModalText.innerHTML = `<strong>Official Warning:</strong> Removing <b id="deleteTargetName">${f.name}</b> will permanently delete the franchise record and all associated data, including linked drivers, tricycles, assignments, renewal records, and uploaded documents. This action is irreversible and the information cannot be recovered.`;
+    deleteModalText.innerHTML = `<strong>Official Warning:</strong> Removing <b id="deleteTargetName">${escapeAdminHtml(f.name)}</b> will permanently delete the franchise record and all associated data, including linked drivers, tricycles, assignments, renewal records, and uploaded documents. This action is irreversible and the information cannot be recovered.`;
     deleteModalOverlay.classList.add('open');
   }
 
@@ -461,22 +452,13 @@
   /* ---------- init ---------- */
   loadFranchises();
   function refreshOperatorList() {
-    if (franchiseModalOverlay.classList.contains('open')) return;
-    searchTerm = '';
-    searchInput.value = '';
-    activeFilter = 'All';
-    filterTabs.querySelectorAll('.filter-tab').forEach(tab => {
-      tab.classList.toggle('active', tab.dataset.filter === 'All');
-    });
-    loadFranchises();
+    if (!document.hidden && document.documentElement.dataset.workspaceActive !== 'false' && !franchiseModalOverlay.classList.contains('open')) {
+      loadFranchises();
+    }
   }
   window.addEventListener('focus', refreshOperatorList);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) refreshOperatorList();
-  });
-  window.setInterval(() => {
-    if (!document.hidden && !franchiseModalOverlay.classList.contains('open')) loadFranchises();
-  }, 30000);
+  document.addEventListener('visibilitychange', refreshOperatorList);
+  window.setInterval(refreshOperatorList, 30000);
 
   (() => {
     const applicationTableBody = document.getElementById('applicationTableBody');
@@ -502,10 +484,10 @@
       applications = result.applications;
       applicationTableBody.innerHTML = applications.map(application => `
         <tr>
-          <td><strong>${application.franchiseName}</strong><div class="application-date">${application.address || 'No address provided'}</div></td>
-          <td>${application.riderName}<div class="application-date">${application.riderEmail}</div></td>
+          <td><strong>${escapeAdminHtml(application.franchiseName)}</strong><div class="application-date">${escapeAdminHtml(application.address || 'No address provided')}</div></td>
+          <td>${escapeAdminHtml(application.riderName)}<div class="application-date">${escapeAdminHtml(application.riderEmail)}</div></td>
           <td>${formatApplicationDate(application.applicationDate)}</td>
-          <td><span class="status-pill ${applicationStatusClass(application.status)}">${application.status}</span></td>
+          <td><span class="status-pill ${applicationStatusClass(application.status)}">${escapeAdminHtml(application.status)}</span></td>
           <td class="application-actions">
             <button class="icon-btn application-view" data-id="${application.id}" title="View application"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
             ${application.status === 'Pending' ? `<button class="icon-btn approve application-approve" data-id="${application.id}" title="Approve application"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></button><button class="icon-btn reject application-reject" data-id="${application.id}" title="Reject application"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>` : ''}
@@ -524,14 +506,14 @@
       const application = applications.find(item => item.id === id);
       if (!application) return;
       document.getElementById('applicationName').textContent = application.franchiseName;
-      document.getElementById('applicationStatus').innerHTML = `<span class="status-pill ${applicationStatusClass(application.status)}">${application.status}</span>`;
+      document.getElementById('applicationStatus').innerHTML = `<span class="status-pill ${applicationStatusClass(application.status)}">${escapeAdminHtml(application.status)}</span>`;
       document.getElementById('applicationOwner').textContent = application.riderName;
       document.getElementById('applicationEmail').textContent = application.riderEmail;
       document.getElementById('applicationIssueDate').textContent = formatDate(application.issueDate);
       document.getElementById('applicationExpiryDate').textContent = formatDate(application.expiryDate);
       document.getElementById('applicationAddress').textContent = application.address || '-';
       document.getElementById('applicationSubmittedDate').textContent = formatApplicationDate(application.applicationDate);
-      document.getElementById('applicationReceipt').innerHTML = application.receiptUrl ? `<img class="application-receipt" src="${application.receiptUrl}" alt="Application receipt">` : 'No receipt uploaded.';
+      document.getElementById('applicationReceipt').innerHTML = application.receiptUrl ? `<img class="application-receipt" src="${escapeAdminHtml(application.receiptUrl)}" alt="Application receipt">` : 'No receipt uploaded.';
       applicationModalOverlay.classList.add('open');
     }
 
@@ -564,7 +546,7 @@
       const approvedFranchiseWarning = application.status === 'Approved' && application.franchiseId
         ? ' This will also permanently delete the approved franchise record and all linked driver, tricycle, renewal, assignment, and document data.'
         : '';
-      deleteModalText.innerHTML = `<strong>Official Warning:</strong> Removing the application for <b>${application.franchiseName}</b> submitted by <b>${application.riderName}</b> will permanently delete the application record and all associated application data.${approvedFranchiseWarning} This action is irreversible and the information cannot be recovered.`;
+      deleteModalText.innerHTML = `<strong>Official Warning:</strong> Removing the application for <b>${escapeAdminHtml(application.franchiseName)}</b> submitted by <b>${escapeAdminHtml(application.riderName)}</b> will permanently delete the application record and all associated application data.${approvedFranchiseWarning} This action is irreversible and the information cannot be recovered.`;
       deleteModalOverlay.classList.add('open');
     }
 

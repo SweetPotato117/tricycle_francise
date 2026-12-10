@@ -99,8 +99,11 @@ const TFMSLoader = (() => {
 })();
 
 function setSubmitLoading(form, loading, label = 'Submitting...') {
-  const button = form?.querySelector('button[type="submit"]');
-  if (!button) return;
+  return setButtonLoading(form.querySelector('button[type="submit"]'), loading, label);
+}
+
+function setButtonLoading(button, loading, label = 'Processing...') {
+  if (!button || (loading && button.disabled)) return false;
   if (loading) {
     button.dataset.originalContent = button.innerHTML;
     button.innerHTML = `<span class="submit-spinner" aria-hidden="true"></span><span>${label}</span>`;
@@ -113,20 +116,7 @@ function setSubmitLoading(form, loading, label = 'Submitting...') {
     button.classList.remove('is-loading');
     button.removeAttribute('aria-busy');
   }
-}
-
-function setButtonLoading(button, loading, label = 'Processing...') {
-  if (!button) return;
-  if (loading) {
-    button.dataset.originalContent = button.innerHTML;
-    button.innerHTML = `<span class="submit-spinner" aria-hidden="true"></span><span>${label}</span>`;
-    button.disabled = true;
-    button.classList.add('is-loading');
-  } else {
-    button.innerHTML = button.dataset.originalContent || button.innerHTML;
-    button.disabled = false;
-    button.classList.remove('is-loading');
-  }
+  return true;
 }
 
 function setFieldRequired(id, required) {
@@ -231,10 +221,10 @@ function setAuthMode(mode) {
   welcomeHeading?.classList.remove('rider-hidden');
   if (switchText) switchText.textContent = isSignup ? 'Already have an account?' : "Don't have an account?";
   if (switchBtn) switchBtn.textContent = isSignup ? 'Sign In' : 'Sign Up';
-  if (headingTitle) headingTitle.textContent = isSignup ? 'Create your account' : 'Welcome Back!';
+  if (headingTitle) headingTitle.textContent = isSignup ? 'Create your account' : 'Sign in to your account';
   if (headingDescription) headingDescription.textContent = isSignup
     ? 'Get started managing your franchise and units.'
-    : 'Please sign in to continue to your account.';
+    : 'Manage your franchise, drivers, and tricycle units.';
   setLoginError('');
   setSignupError('');
   setPasswordResetStatus('');
@@ -258,7 +248,8 @@ function setActiveNav(nav) {
   document.querySelectorAll('.nav-btn').forEach((button) => {
     const active = button.dataset.nav === nav;
     button.classList.toggle('is-active', active);
-    button.setAttribute('aria-current', active ? 'page' : 'false');
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
   });
 
   document.querySelectorAll('.screen').forEach((screen) => {
@@ -1354,7 +1345,7 @@ async function handleApplyRenewal(evt) {
     showToast('Please upload the payment receipt photo.', 'error');
     return;
   }
-  setSubmitLoading(form, true);
+  if (!setSubmitLoading(form, true)) return;
   const loaderDone = TFMSLoader.show();
 
   try {
@@ -1421,14 +1412,18 @@ async function refreshDashboard(resetNavigation = true, showApp = true) {
 async function handleLogin(evt) {
   evt.preventDefault();
   const form = evt.currentTarget;
-  const username = document.getElementById('login-username').value.trim();
-  const password = document.getElementById('login-password').value;
+  const usernameInput = document.getElementById('login-username');
+  const passwordInput = document.getElementById('login-password');
+  const username = usernameInput.value.trim();
+  const password = passwordInput.value;
 
   if (!username || !password) {
-    setLoginError('Please enter both your email/username and password.');
+    setLoginError(username ? 'Enter your password.' : 'Enter your email address or username.');
+    (username ? passwordInput : usernameInput).focus();
     return;
   }
-  setSubmitLoading(form, true, 'Signing in...');
+  if (!setSubmitLoading(form, true, 'Signing in…')) return;
+  setLoginError('');
 
   try {
     const response = await requestJson(loginApi, {
@@ -1436,26 +1431,20 @@ async function handleLogin(evt) {
       body: JSON.stringify({ action: 'login', username, password })
     });
 
-    setLoginError('');
     const dashboardLoaded = await refreshDashboard(true, false);
     if (!dashboardLoaded) {
-      const detail = state.lastRefreshError?.message || 'The dashboard request was rejected.';
-      setLoginError(`Unable to load your account: ${detail}`);
+      setLoginError('You signed in, but your account could not load. Try refreshing this page.');
+      document.getElementById('login-error').focus();
       return;
     }
-    const progress = document.getElementById('login-progress');
-    const progressMessage = progress?.querySelector('.login-progress-message');
-    if (progressMessage) progressMessage.textContent = `Login successful. Welcome, ${response.name || 'Rider'}!`;
-    progress?.classList.remove('rider-hidden');
-    progress?.setAttribute('aria-hidden', 'false');
-    await new Promise(resolve => window.setTimeout(resolve, 3000));
-    progress?.classList.add('rider-hidden');
-    progress?.setAttribute('aria-hidden', 'true');
+    passwordInput.value = '';
     setAppVisible(true);
-    showToast(`${response.name || 'Welcome'} logged in successfully.`);
+    document.getElementById('franchise-topbar-name').focus();
+    showToast(response.name ? `Signed in as ${response.name}.` : 'Signed in successfully.');
   } catch (error) {
     setAppVisible(false);
-    setLoginError(error.message || 'Unable to log in.');
+    setLoginError(error.status === 401 ? 'The email address, username, or password did not match.' : 'Sign-in could not finish. Please try again.');
+    document.getElementById('login-error').focus();
   } finally {
     setSubmitLoading(form, false);
   }
@@ -1472,7 +1461,8 @@ async function handlePasswordResetRequest(evt) {
     return;
   }
 
-  setButtonLoading(form.querySelector('button[type="submit"]'), true, 'Sending...');
+  if (!setSubmitLoading(form, true, 'Sending…')) return;
+  setPasswordResetStatus('');
   try {
     await requestJson(loginApi, {
       method: 'POST',
@@ -1480,9 +1470,10 @@ async function handlePasswordResetRequest(evt) {
     });
     setPasswordResetStatus('If an active account uses that email, a password reset link will be sent. Check your inbox.', true);
   } catch (error) {
-    setPasswordResetStatus(error.message || 'Unable to request a password reset. Please try again.');
+    setPasswordResetStatus('Unable to request a password reset. Please try again.');
   } finally {
-    setButtonLoading(form.querySelector('button[type="submit"]'), false);
+    setSubmitLoading(form, false);
+    document.getElementById('login-reset-status').focus();
   }
 }
 
@@ -1501,7 +1492,7 @@ async function handleSignup(evt) {
     setSignupError('Password must be at least 8 characters.');
     return;
   }
-  setSubmitLoading(form, true);
+  if (!setSubmitLoading(form, true, 'Creating account…')) return;
 
   try {
     const response = await requestJson(loginApi, {
@@ -1528,6 +1519,14 @@ async function handleSignup(evt) {
 async function handleCreateFranchise(evt) {
   evt.preventDefault();
   const form = evt.currentTarget;
+  const dialog = form.closest('dialog');
+  const feedback = document.getElementById('register-franchise-error');
+  feedback.hidden = true;
+  const showError = (message) => {
+    feedback.textContent = message;
+    feedback.hidden = false;
+    feedback.focus();
+  };
   const name = document.getElementById('rf-name').value.trim();
   const owner = document.getElementById('rf-owner').value.trim();
   const address = document.getElementById('rf-address').value.trim();
@@ -1538,17 +1537,18 @@ async function handleCreateFranchise(evt) {
   const driversLicenseBackPhoto = document.getElementById('rf-drivers-license-back-photo').files[0];
 
   if (!name || !owner || !file || !cedulaFile || !driversLicense || !driversLicensePhoto || !driversLicenseBackPhoto) {
-    showToast('Please complete the franchise form fields.', 'error');
+    showError('Complete the required information and attach all documents.');
     return;
   }
   for (const [label, image] of [['Cedula', cedulaFile], ["Driver's license front", driversLicensePhoto], ["Driver's license back", driversLicenseBackPhoto]]) {
     if (!['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(image.type) || image.size > 5 * 1024 * 1024) {
-      showToast(`${label} must be a JPEG, PNG, GIF, or WebP image no larger than 5 MB.`, 'error');
+      showError(`${label} must be a JPEG, PNG, GIF, or WebP image no larger than 5 MB.`);
       return;
     }
   }
-  setSubmitLoading(form, true);
-  const loaderDone = TFMSLoader.show();
+  if (!setSubmitLoading(form, true, 'Submitting application…')) return;
+  const cancel = document.getElementById('cancel-franchise-registration');
+  cancel.disabled = true;
 
   try {
     const receiptDataUrl = await readFileAsDataUrl(file);
@@ -1570,19 +1570,20 @@ async function handleCreateFranchise(evt) {
       })
     });
 
-    await loaderDone;
     localFranchiseSubmission = true;
     sessionStorage.setItem('franchiseRegistrationPending', 'true');
     state.franchise = { ...state.franchise, name, status: 'Pending', registered: false, hasApplication: true };
     renderFranchiseSummary();
+    dialog.close();
     showToast('Franchise registration submitted for LGU review.');
-    form.reset();
-    document.querySelector('[data-close="screen-register-franchise"]').click();
-    await refreshDashboard();
+    document.getElementById('franchise-processing-banner').focus();
+    await refreshDashboard(false);
   } catch (error) {
-    TFMSLoader.hide();
-    showToast(error.message || 'Unable to submit franchise application.', 'error');
+    showError(error.status >= 400 && error.status < 500
+      ? error.message
+      : 'The application could not be submitted. Your information is still here. Please try again.');
   } finally {
+    cancel.disabled = false;
     setSubmitLoading(form, false);
   }
 }
@@ -1607,7 +1608,7 @@ async function handleCreateDriver(evt) {
     return;
   }
   const form = evt.currentTarget;
-  setSubmitLoading(form, true);
+  if (!setSubmitLoading(form, true)) return;
   const loaderDone = TFMSLoader.show();
 
   try {
@@ -1672,7 +1673,7 @@ async function handleCreateTricycle(evt) {
     return;
   }
   const form = evt.currentTarget;
-  setSubmitLoading(form, true);
+  if (!setSubmitLoading(form, true)) return;
   const loaderDone = TFMSLoader.show();
 
   try {
@@ -1757,7 +1758,7 @@ async function handleCreateFranchiseOwnerTricycle(evt) {
     return;
   }
 
-  setSubmitLoading(form, true);
+  if (!setSubmitLoading(form, true)) return;
   try {
     payload.orCrDocumentData = await readFileAsDataUrl(orCrImage);
     payload.vehicleImageData = await readOptionalVehicleImage('ot-image');
@@ -1840,7 +1841,7 @@ async function handleUpdateProfile(evt) {
     return;
   }
   const form = evt.currentTarget;
-  setSubmitLoading(form, true);
+  if (!setSubmitLoading(form, true, 'Saving changes…')) return;
   const loaderDone = TFMSLoader.show();
 
   try {
@@ -1885,7 +1886,7 @@ async function handleChangeAccountPassword(evt) {
     return;
   }
 
-  setSubmitLoading(form, true);
+  if (!setSubmitLoading(form, true, 'Updating password…')) return;
   try {
     const result = await requestJson(riderApi, {
       method: 'POST',
@@ -1961,9 +1962,6 @@ function bindScreenActions() {
       const target = button.dataset.close;
       const screen = document.getElementById(target);
       if (screen) screen.classList.remove('active');
-      if (target === 'screen-register-franchise') {
-        document.getElementById('register-franchise-form').reset();
-      }
     });
   });
 
@@ -2030,7 +2028,10 @@ function bindScreenActions() {
     setPasswordResetStatus('');
     resetEmail.focus();
   });
-  document.getElementById('reset-request-back')?.addEventListener('click', () => setAuthMode('login'));
+  document.getElementById('reset-request-back')?.addEventListener('click', () => {
+    setAuthMode('login');
+    document.getElementById('login-forgot').focus();
+  });
   document.getElementById('password-reset-request-form')?.addEventListener('submit', handlePasswordResetRequest);
 
   document.getElementById('login-form')?.addEventListener('submit', handleLogin);
@@ -2177,9 +2178,16 @@ function bindScreenActions() {
   document.getElementById('account-settings-form')?.addEventListener('submit', handleUpdateProfile);
   document.getElementById('account-password-form')?.addEventListener('submit', handleChangeAccountPassword);
 
-  document.getElementById('btn-open-register-franchise')?.addEventListener('click', () => {
-    const screen = document.getElementById('screen-register-franchise');
-    if (screen) screen.classList.add('active');
+  const registrationDialog = document.getElementById('screen-register-franchise');
+  const cancelRegistration = document.getElementById('cancel-franchise-registration');
+  document.getElementById('btn-open-register-franchise').addEventListener('click', () => registrationDialog.showModal());
+  cancelRegistration.addEventListener('click', () => registrationDialog.close());
+  registrationDialog.addEventListener('cancel', (event) => {
+    if (cancelRegistration.disabled) event.preventDefault();
+  });
+  registrationDialog.addEventListener('close', () => {
+    document.getElementById('register-franchise-form').reset();
+    document.getElementById('register-franchise-error').hidden = true;
   });
 
   document.getElementById('fab-add-driver')?.addEventListener('click', () => {
@@ -2234,21 +2242,22 @@ function bindScreenActions() {
     renderDrivers();
   });
 
-  document.querySelectorAll('#tricycle-filters .chip').forEach((button) => {
-    button.addEventListener('click', () => {
-      document.querySelectorAll('#tricycle-filters .chip').forEach((chip) => chip.classList.toggle('is-active', chip === button));
-      state.activeTricycleFilter = button.dataset.filter || 'all';
-      renderTricycles();
+  for (const [id, filter, render] of [
+    ['tricycle-filters', 'activeTricycleFilter', renderTricycles],
+    ['driver-filters', 'activeDriverFilter', renderDrivers],
+  ]) {
+    const chips = document.querySelectorAll(`#${id} .chip`);
+    chips.forEach((button) => {
+      button.addEventListener('click', () => {
+        chips.forEach((chip) => {
+          chip.classList.toggle('is-active', chip === button);
+          chip.setAttribute('aria-pressed', String(chip === button));
+        });
+        state[filter] = button.dataset.filter;
+        render();
+      });
     });
-  });
-
-  document.querySelectorAll('#driver-filters .chip').forEach((button) => {
-    button.addEventListener('click', () => {
-      document.querySelectorAll('#driver-filters .chip').forEach((chip) => chip.classList.toggle('is-active', chip === button));
-      state.activeDriverFilter = button.dataset.filter || 'all';
-      renderDrivers();
-    });
-  });
+  }
 }
 
 async function initializeApp() {
@@ -2267,7 +2276,9 @@ async function initializeApp() {
 
   const hasSession = await refreshDashboard();
   if (!hasSession) {
-    document.getElementById('login-username')?.focus();
+    if (state.lastRefreshError?.status !== 401) {
+      setLoginError('Your account could not be checked. You can try signing in again.');
+    }
     return;
   }
 
