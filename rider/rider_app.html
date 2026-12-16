@@ -6,7 +6,7 @@
 <title>Franchise Manager</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/rider_app.css?v=20261211-portal">
+<link rel="stylesheet" href="css/rider_app.css?v=20261216-motion">
 
 
 </head>
@@ -131,6 +131,7 @@
 
   <!-- ============ BOTTOM / SIDE NAV ============ -->
   <nav class="bottom-nav" aria-label="Primary">
+    <span class="nav-pill" aria-hidden="true" hidden></span>
     <button class="nav-btn is-active" data-nav="franchise" aria-current="page">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v9a1 1 0 0 0 1 1h3v-6h6v6h3a1 1 0 0 0 1-1v-9"/></svg>
       <span>Home</span>
@@ -153,7 +154,7 @@
       <span class="nbadge" style="display:none">0</span>
     </button>
     <button class="nav-btn" data-nav="profile">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="2.5"/><path d="M7.5 18a4.5 4.5 0 0 1 9 0"/></svg>
       <span>Profile</span>
     </button>
   </nav>
@@ -377,39 +378,72 @@
         </button>
       </div>
     </div>
-    <div class="profile-hero">
-      <div class="summary-card profile-summary-card">
-        <div class="profile-photo-wrap">
-          <button type="button" class="profile-avatar" id="profile-avatar-button" aria-label="Profile photo options" aria-haspopup="dialog" aria-controls="profile-photo-menu">R</button>
-          <input type="file" id="profile-photo-input" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+    <div class="profile-stage">
+      <div class="profile-skeleton" aria-hidden="true">
+        <div class="profile-hero">
+          <div class="summary-card profile-summary-card">
+            <div class="profile-photo-wrap"><span class="profile-avatar skeleton-block"></span></div>
+            <div class="profile-identity">
+              <span class="skeleton-block skeleton-label"></span>
+              <span class="skeleton-block skeleton-name"></span>
+              <span class="skeleton-block skeleton-role"></span>
+              <span class="skeleton-block skeleton-hint"></span>
+            </div>
+          </div>
         </div>
-        <div class="profile-identity"><p class="profile-card-label">Your account</p><div class="profile-name" id="profile-display-name">Rider</div>
-        <div class="profile-role" id="profile-display-role">Rider</div>
-          <button type="button" class="profile-photo-upload" id="profile-photo-upload" hidden>Upload profile photo</button>
-          <p class="profile-photo-hint" id="profile-photo-hint">Tap your profile picture for photo options</p>
-          <span class="sr-only" id="profile-photo-status" role="status" aria-live="polite"></span>
+        <div class="profile-information">
+          <div class="profile-information-heading">
+            <span class="profile-section-icon skeleton-block"></span>
+            <div class="skeleton-heading-copy"><span class="skeleton-block skeleton-name"></span><span class="skeleton-block skeleton-hint"></span></div>
+          </div>
+          <div class="profile-info-list">
+            <div class="profile-info-row"><span class="skeleton-block skeleton-label"></span><span class="skeleton-block skeleton-value"></span></div>
+            <div class="profile-info-row"><span class="skeleton-block skeleton-label"></span><span class="skeleton-block skeleton-value"></span></div>
+            <div class="profile-info-row"><span class="skeleton-block skeleton-label"></span><span class="skeleton-block skeleton-value"></span></div>
+            <div class="profile-info-row"><span class="skeleton-block skeleton-label"></span><span class="skeleton-block skeleton-value"></span></div>
+            <div class="profile-info-row"><span class="skeleton-block skeleton-label"></span><span class="skeleton-block skeleton-value"></span></div>
+          </div>
         </div>
       </div>
-    </div>
-    <section class="profile-information" aria-labelledby="profile-info-heading">
-      <div class="profile-information-heading"><span class="profile-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><div><h2 id="profile-info-heading">Profile information</h2><p>Your personal and contact details</p></div></div>
-      <dl class="profile-info-list"><div class="profile-info-row"><dt>Full name</dt><dd id="profile-info-name">—</dd></div>
-<div class="profile-info-row"><dt>Middle name</dt><dd id="profile-info-middle">—</dd></div>
-<div class="profile-info-row"><dt>Account type</dt><dd id="profile-info-role">—</dd></div>
-<div class="profile-info-row"><dt>Franchise / Terminal</dt><dd id="profile-info-franchise">—</dd></div>
-<div class="profile-info-row"><dt>Email address</dt><dd id="profile-info-email">—</dd></div>
-</dl>
-    </section>
-    <div class="profile-list">
-      <button class="profile-row profile-settings-btn" id="open-account-settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9c.2.6.7 1 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
-        <span>Account Settings</span>
-        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-      </button>
-      <button type="button" class="profile-row profile-action profile-logout" id="logout-btn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
-        <span>Log Out</span>
-      </button>
+      <div class="profile-content">
+        <div class="profile-hero">
+          <div class="summary-card profile-summary-card">
+            <div class="profile-photo-wrap">
+              <button type="button" class="profile-avatar" id="profile-avatar-button" aria-label="Profile photo options" aria-haspopup="dialog" aria-controls="profile-photo-menu">R</button>
+              <input type="file" id="profile-photo-input" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+            </div>
+            <div class="profile-identity">
+              <p class="profile-card-label">Your account</p>
+              <div class="profile-name" id="profile-display-name">Rider</div>
+              <div class="profile-role" id="profile-display-role">Rider</div>
+              <button type="button" class="profile-photo-upload" id="profile-photo-upload" hidden>Upload profile photo</button>
+              <p class="profile-photo-hint" id="profile-photo-hint">Tap your profile picture for photo options</p>
+              <span class="sr-only" id="profile-photo-status" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+        <section class="profile-information" aria-labelledby="profile-info-heading">
+          <div class="profile-information-heading"><span class="profile-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><div><h2 id="profile-info-heading">Profile information</h2><p>Your personal and contact details</p></div></div>
+          <dl class="profile-info-list">
+            <div class="profile-info-row"><dt>Full name</dt><dd id="profile-info-name">—</dd></div>
+            <div class="profile-info-row"><dt>Middle name</dt><dd id="profile-info-middle">—</dd></div>
+            <div class="profile-info-row"><dt>Account type</dt><dd id="profile-info-role">—</dd></div>
+            <div class="profile-info-row"><dt>Franchise / Terminal</dt><dd id="profile-info-franchise">—</dd></div>
+            <div class="profile-info-row"><dt>Email address</dt><dd id="profile-info-email">—</dd></div>
+          </dl>
+        </section>
+        <div class="profile-list">
+          <button class="profile-row profile-settings-btn" id="open-account-settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9c.2.6.7 1 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+            <span>Account Settings</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button type="button" class="profile-row profile-action profile-logout" id="logout-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+            <span>Log Out</span>
+          </button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -1026,12 +1060,12 @@
 <div class="tfms-loader-overlay" id="tfms-loader-overlay" aria-hidden="true">
   <div class="tfms-loader-card" role="status" aria-live="polite">
     <div class="tfms-ring-wrap">
-      <svg viewBox="0 0 120 120" aria-hidden="true">
+      <svg class="tfms-ring-track" viewBox="0 0 120 120" aria-hidden="true">
         <circle class="tfms-ring-bg" cx="60" cy="60" r="52"></circle>
         <circle class="tfms-ring-fg" cx="60" cy="60" r="52"></circle>
       </svg>
       <div class="tfms-ring-icon">
-        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <svg class="tfms-ride" viewBox="0 0 64 64" fill="none" aria-hidden="true">
           <circle cx="16" cy="46" r="7" stroke="currentColor" stroke-width="3"/>
           <circle cx="48" cy="46" r="7" stroke="currentColor" stroke-width="3"/>
           <path d="M16 46 L26 24 H40 L48 46" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
@@ -1039,12 +1073,11 @@
           <path d="M40 24 L44 34 H52" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
           <rect x="30" y="30" width="10" height="8" rx="1.5" stroke="var(--gold-500)" stroke-width="2.5"/>
         </svg>
+        <svg class="tfms-check" viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="20"/><path d="M13 22.5 L19 28.5 L31 15.5"/></svg>
       </div>
-      <div class="tfms-pct">0%</div>
     </div>
     <p class="tfms-title">Submitting your request</p>
-    <p class="tfms-step">Validating details...</p>
-    <div class="tfms-bar-track"><div class="tfms-bar-fill"></div></div>
+    <div class="tfms-bar-track" aria-hidden="true"><div class="tfms-bar-fill"></div></div>
   </div>
 </div>
 
@@ -1053,7 +1086,7 @@
   <span id="toast-msg"></span>
 </div>
 
-<script src="js/rider_app.js?v=20261211-portal" defer></script>
+<script src="js/rider_app.js?v=20261216-motion" defer></script>
 <script src="../assets/official-header.js" defer></script>
 </body>
 </html>

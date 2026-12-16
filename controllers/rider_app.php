@@ -4,6 +4,9 @@ require_once $modelsPath . '/admin_access.php';
 startAppSession();
 sendPrivateNoStore();
 requireAppMethod(['GET', 'POST']);
+if (($_SESSION['account_authenticated'] ?? false) !== true) {
+    sendAccessJson(['success' => false, 'message' => 'Valid account login required.'], 401);
+}
 header('Content-Type: application/json; charset=utf-8');
 set_include_path($modelsPath . PATH_SEPARATOR . get_include_path());
 require_once $modelsPath . '/functions.php';

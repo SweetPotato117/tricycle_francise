@@ -7,95 +7,39 @@ if (location.protocol === 'file:') {
 
 const riderApi = '../controllers/rider_app.php';
 const loginApi = '../controllers/rider_login.php';
-const TFMS_LOADER_ENABLED = false;
 
 const TFMSLoader = (() => {
-  let frameId = null;
-  let finishTimer = null;
-  let stepTimer = null;
-  let resolveDone = null;
+  let activeSubmission;
 
-  function getElements() {
+  function show() {
     const overlay = document.getElementById('tfms-loader-overlay');
-    if (!overlay) return null;
-    return {
-      overlay,
-      ring: overlay.querySelector('.tfms-ring-fg'),
-      percent: overlay.querySelector('.tfms-pct'),
-      bar: overlay.querySelector('.tfms-bar-fill'),
-      step: overlay.querySelector('.tfms-step'),
-      icon: overlay.querySelector('.tfms-ring-icon')
-    };
+    const status = overlay.querySelector('.tfms-title');
+
+    function hide() {
+      if (activeSubmission !== submission) return;
+      activeSubmission = null;
+      overlay.classList.remove('tfms-visible');
+      overlay.setAttribute('aria-hidden', 'true');
+    }
+
+    async function complete() {
+      if (activeSubmission !== submission) return;
+      overlay.classList.add('tfms-loader-success');
+      status.textContent = 'Submitted successfully';
+      await new Promise((resolve) => window.setTimeout(resolve, 700));
+      hide();
+    }
+
+    const submission = { complete, hide };
+    activeSubmission = submission;
+    overlay.classList.remove('tfms-loader-success');
+    status.textContent = 'Submitting your request';
+    overlay.classList.add('tfms-visible');
+    overlay.setAttribute('aria-hidden', 'false');
+    return submission;
   }
 
-  function hide() {
-    if (frameId) cancelAnimationFrame(frameId);
-    clearTimeout(finishTimer);
-    clearTimeout(stepTimer);
-    frameId = null;
-    const elements = getElements();
-    if (elements) {
-      elements.overlay.classList.remove('tfms-visible', 'tfms-loader-success');
-      elements.overlay.setAttribute('aria-hidden', 'true');
-    }
-    if (resolveDone) {
-      resolveDone();
-      resolveDone = null;
-    }
-  }
-
-  function show(options = {}) {
-    hide();
-    if (!TFMS_LOADER_ENABLED) return Promise.resolve();
-    const elements = getElements();
-    if (!elements) return Promise.resolve();
-
-    const donePromise = new Promise((resolve) => { resolveDone = resolve; });
-    const duration = options.duration || 8000;
-    const steps = options.steps || ['Validating details...', 'Uploading documents...', 'Sending to LGU for review...', 'Almost done...'];
-    const circumference = 2 * Math.PI * 52;
-    const start = performance.now();
-    let lastStep = 0;
-    elements.ring.style.strokeDasharray = circumference;
-    elements.ring.style.strokeDashoffset = circumference;
-    elements.percent.textContent = '0%';
-    elements.bar.style.width = '0%';
-    elements.step.textContent = steps[0] || '';
-    elements.icon.innerHTML = '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="16" cy="46" r="7" stroke="currentColor" stroke-width="3"/><circle cx="48" cy="46" r="7" stroke="currentColor" stroke-width="3"/><path d="M16 46 L26 24 H40 L48 46" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M26 24 L22 14 H14" stroke="var(--gold-500)" stroke-width="3" stroke-linecap="round"/><path d="M40 24 L44 34 H52" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="30" y="30" width="10" height="8" rx="1.5" stroke="var(--gold-500)" stroke-width="2.5"/></svg>';
-    elements.overlay.querySelector('.tfms-title').textContent = options.title || 'Submitting your request';
-    elements.overlay.classList.add('tfms-visible');
-    elements.overlay.setAttribute('aria-hidden', 'false');
-
-    function finish() {
-      elements.overlay.classList.add('tfms-loader-success');
-      elements.step.textContent = 'Submitted successfully';
-      elements.icon.innerHTML = '<svg class="tfms-check" viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="20"/><path d="M13 22.5 L19 28.5 L31 15.5"/></svg>';
-      finishTimer = window.setTimeout(hide, 700);
-    }
-
-    function frame(now) {
-      const progress = Math.min((now - start) / duration, 1);
-      const percent = Math.round(progress * 100);
-      elements.ring.style.strokeDashoffset = circumference * (1 - progress);
-      elements.bar.style.width = `${percent}%`;
-      elements.percent.textContent = `${percent}%`;
-      const stepIndex = Math.min(steps.length - 1, Math.floor(progress * steps.length));
-      if (stepIndex !== lastStep) {
-        elements.step.style.opacity = '0';
-        stepTimer = window.setTimeout(() => {
-          elements.step.textContent = steps[stepIndex] || '';
-          elements.step.style.opacity = '1';
-        }, 120);
-        lastStep = stepIndex;
-      }
-      if (progress < 1) frameId = requestAnimationFrame(frame);
-      else finish();
-    }
-    frameId = requestAnimationFrame(frame);
-    return donePromise;
-  }
-
-  return { show, hide };
+  return { show };
 })();
 
 function setSubmitLoading(form, loading, label = 'Submitting...') {
@@ -241,6 +185,20 @@ function setAppVisible(visible) {
   app.classList.toggle('is-visible', visible);
   app.setAttribute('aria-hidden', String(!visible));
   loginScreen.setAttribute('aria-hidden', String(visible));
+  if (visible) syncNavPill();
+}
+
+function syncNavPill() {
+  const navigation = document.querySelector('.bottom-nav');
+  const pill = navigation.querySelector('.nav-pill');
+  const selected = navigation.querySelector('.nav-btn.is-active');
+  if (!selected?.offsetWidth) return;
+
+  const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = selected;
+  pill.style.width = `${offsetWidth}px`;
+  pill.style.height = `${offsetHeight}px`;
+  pill.style.transform = `translate(${offsetLeft}px, ${offsetTop}px)`;
+  pill.hidden = false;
 }
 
 function setActiveNav(nav) {
@@ -255,6 +213,7 @@ function setActiveNav(nav) {
   document.querySelectorAll('.screen').forEach((screen) => {
     screen.classList.toggle('active', screen.id === `screen-${nav}`);
   });
+  syncNavPill();
 }
 
 function bindAccordionToggles() {
@@ -1245,17 +1204,19 @@ function hydrateProfile() {
   const name = profile.name || 'Rider';
   const role = profile.role || 'Rider';
   const email = profile.email || '';
-  const avatar = document.querySelector('.profile-avatar');
+  const avatar = document.getElementById('profile-avatar-button');
 
   if (avatar) {
-    avatar.replaceChildren();
+    avatar.textContent = name.charAt(0).toUpperCase();
     if (profile.photoUrl) {
       const image = document.createElement('img');
-      image.src = profile.photoUrl;
       image.alt = 'Your profile picture';
-      image.addEventListener('error', () => { avatar.textContent = name.charAt(0).toUpperCase(); }, { once: true });
+      image.hidden = true;
+      image.addEventListener('load', () => { image.hidden = false; }, { once: true });
+      image.addEventListener('error', () => image.remove(), { once: true });
+      image.src = profile.photoUrl;
       avatar.appendChild(image);
-    } else avatar.textContent = name.charAt(0).toUpperCase();
+    }
   }
   const photoButton = document.getElementById('profile-photo-button');
   if (photoButton) photoButton.hidden = false;
@@ -1346,7 +1307,7 @@ async function handleApplyRenewal(evt) {
     return;
   }
   if (!setSubmitLoading(form, true)) return;
-  const loaderDone = TFMSLoader.show();
+  const loader = TFMSLoader.show();
 
   try {
     const receiptDataUrl = await readFileAsDataUrl(file);
@@ -1359,13 +1320,13 @@ async function handleApplyRenewal(evt) {
       })
     });
 
-    await loaderDone;
+    await loader.complete();
     form.reset();
     showToast('Renewal application submitted for LGU review.');
     await refreshDashboard();
     setActiveNav('renew');
   } catch (error) {
-    TFMSLoader.hide();
+    loader.hide();
     showToast(error.message || 'Unable to submit renewal.', 'error');
   } finally {
     setSubmitLoading(form, false);
@@ -1609,7 +1570,7 @@ async function handleCreateDriver(evt) {
   }
   const form = evt.currentTarget;
   if (!setSubmitLoading(form, true)) return;
-  const loaderDone = TFMSLoader.show();
+  const loader = TFMSLoader.show();
 
   try {
     const payload = {
@@ -1637,7 +1598,7 @@ async function handleCreateDriver(evt) {
       })
     });
 
-    await loaderDone;
+    await loader.complete();
     showToast(editingDriverId ? 'Driver submission updated.' : 'Driver registered successfully.');
     editingDriverId = null;
     setElementText('driver-form-title', 'Add Driver');
@@ -1650,7 +1611,7 @@ async function handleCreateDriver(evt) {
     clickElement('[data-close="screen-add-driver"]');
     await refreshDashboard();
   } catch (error) {
-    TFMSLoader.hide();
+    loader.hide();
     showToast(error.message || 'Unable to save driver.', 'error');
   } finally {
     setSubmitLoading(form, false);
@@ -1668,13 +1629,12 @@ async function handleCreateTricycle(evt) {
 
   const driverId = document.getElementById('t-driver').value || null;
   if (!brand || !sticker || !plate || !engine || !chassis || !color) {
-    TFMSLoader.hide();
     showToast('Please complete all required tricycle details.', 'error');
     return;
   }
   const form = evt.currentTarget;
   if (!setSubmitLoading(form, true)) return;
-  const loaderDone = TFMSLoader.show();
+  const loader = TFMSLoader.show();
 
   try {
     const orDocument = await readFileAsDataUrl(document.getElementById('t-or')?.files?.[0] || null);
@@ -1698,7 +1658,7 @@ async function handleCreateTricycle(evt) {
       })
     });
 
-    await loaderDone;
+    await loader.complete();
     showToast(
       editingTricycleId ? 'Tricycle submission updated.' : 'Tricycle added successfully.',
       'success',
@@ -1712,7 +1672,7 @@ async function handleCreateTricycle(evt) {
     clickElement('[data-close="screen-add-tricycle"]');
     await refreshDashboard();
   } catch (error) {
-    TFMSLoader.hide();
+    loader.hide();
     if (error.status === 401) {
       setAppVisible(false);
       setLoginError('Your session expired. Please sign in again.');
@@ -1842,7 +1802,7 @@ async function handleUpdateProfile(evt) {
   }
   const form = evt.currentTarget;
   if (!setSubmitLoading(form, true, 'Saving changes…')) return;
-  const loaderDone = TFMSLoader.show();
+  const loader = TFMSLoader.show();
 
   try {
     await requestJson(riderApi, {
@@ -1857,13 +1817,13 @@ async function handleUpdateProfile(evt) {
       })
     });
 
-    await loaderDone;
+    await loader.complete();
     showToast('Profile updated successfully.');
     document.getElementById('screen-account-personal')?.classList.remove('active');
     document.getElementById('screen-account-settings')?.classList.add('active');
     await refreshDashboard();
   } catch (error) {
-    TFMSLoader.hide();
+    loader.hide();
     showToast(error.message || 'Unable to save profile.', 'error');
   } finally {
     setSubmitLoading(form, false);
@@ -1950,12 +1910,10 @@ function bindScreenActions() {
   bindAccordionToggles();
   bindDocumentViewer();
 
-  document.querySelectorAll('.nav-btn').forEach((button) => {
-    button.addEventListener('click', () => {
-      const nav = button.dataset.nav;
-      if (nav) setActiveNav(nav);
-    });
+  document.querySelectorAll('#app [data-nav]').forEach((button) => {
+    button.addEventListener('click', () => setActiveNav(button.dataset.nav));
   });
+  new ResizeObserver(syncNavPill).observe(document.querySelector('.bottom-nav'));
 
   document.querySelectorAll('[data-close]').forEach((button) => {
     button.addEventListener('click', () => {
