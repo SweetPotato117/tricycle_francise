@@ -38,8 +38,6 @@
   .nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:11px;font-weight:700;min-width:19px;height:19px;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0 5px;}
   .logout-link{display:flex;align-items:center;gap:12px;color:#C7CEDB;font-size:15px;font-weight:500;padding:10px 14px;}
   .logout-link:hover{color:#fff;}
-  .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(10,14,26,.5);z-index:40;}
-  .menu-toggle{display:none;}
 
   /* ===== Main ===== */
   .main{flex:1;min-width:0;margin-left:280px;padding:30px 36px 100px;}
@@ -115,19 +113,8 @@
   .doc-sheet{display:none;width:816px;min-height:1056px;background:#fff;padding:44px 56px;box-shadow:0 4px 18px rgba(15,26,51,.18);position:relative;transform-origin:top left;}
   .doc-sheet.active{display:block;}
 
-  .bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--navy);z-index:180;justify-content:space-around;padding:8px 4px 10px;}
-  .bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:3px;color:rgba(255,255,255,.55);font-size:10.5px;font-weight:600;padding:4px 6px;}
-  .bottom-nav a svg{width:19px;height:19px;}
-  .bottom-nav a.active{color:#fff;}
-
   @media (max-width:860px){
-    .sidebar{left:0;top:0;bottom:0;width:250px;transform:translateX(-100%);}
-    .sidebar.open{transform:translateX(0);}
-    .sidebar-overlay.open{display:block;}
-    .menu-toggle{display:flex;width:40px;height:40px;border-radius:10px;background:var(--card);border:none;box-shadow:0 1px 2px rgba(16,26,61,.06);align-items:center;justify-content:center;}
-    .menu-toggle svg{width:19px;height:19px;}
-    .main{margin-left:0;padding:18px 16px 90px;}
-    .bottom-nav{display:flex;}
+    .main{margin-left:0;padding:16px 14px 90px;}
     .field-row,.field-row3{grid-template-columns:1fr;}
     .tab{padding:9px 14px;font-size:13px;}
   }
@@ -135,7 +122,7 @@
   @media print{
     @page{size:A4;margin:0;}
     body{background:#fff;}
-    .sidebar,.topbar,.doc-tabs-row,.form-card,.preview-wrap .card-head,.bottom-nav,.sidebar-overlay{display:none !important;}
+    .sidebar,.topbar,.mobile-topbar,.doc-tabs-row,.form-card,.preview-wrap .card-head,.bottom-nav,.drawer-overlay{display:none !important;}
     .app{display:block;}
     .main{padding:0;}
     .gen-layout{display:block;}
@@ -227,7 +214,7 @@
   .arial .copies{margin-top:18px;font-size:10px;color:#444;}
   .arial .copies span{margin-right:60px;}
 </style>
-<link rel="stylesheet" href="css/sidebar.css">
+<link rel="stylesheet" href="css/sidebar.css?v=20261217-mobile-tabs">
 </head>
 <body>
 
@@ -256,14 +243,19 @@
 
   <main class="main">
     <div class="topbar">
-      <div style="display:flex;align-items:center;gap:12px;">
-        <button type="button" class="hamburger-btn" id="hamburgerBtn" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
-        <div>
-          <h1 class="page-title">Certification Generation</h1>
-          <div class="page-subtitle">Generate the official Certification of Units, Permit License, and Franchise Officer documents</div>
-        </div>
+      <div>
+        <h1 class="page-title">Certification Generation</h1>
+        <div class="page-subtitle">Generate the official Certification of Units, Permit License, and Franchise Officer documents</div>
       </div>
+    </div>
 
+    <div class="mobile-topbar">
+      <div class="left">
+        <button type="button" class="hamburger-btn" id="hamburgerBtn" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false" aria-haspopup="dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <h1><?= escapeHtml($allowedScreens[$screen]) ?></h1>
+      </div>
     </div>
 
     <div class="doc-tabs-row">
@@ -633,15 +625,10 @@
   </main>
 </div>
 
-<nav class="bottom-nav" aria-label="Quick navigation">
-  <a href="dashboard.html"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Dashboard</a>
-  <a href="tricycle_management.html"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h6l3-8h4"/><path d="M9 9h4l2 8"/></svg>Tricycles</a>
-  <a href="certification_generation.html" class="active" aria-current="page"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>Certificates</a>
-  <a href="account_manager.html"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>Accounts</a>
-</nav>
+<?php require __DIR__ . '/mobile_tabs.php'; ?>
 
 <script src="../assets/official-header.js" defer></script>
-<script src="js/navigation.js" defer></script>
+<script src="js/navigation.js?v=20261217-mobile-tabs" defer></script>
 <script>
 let SYSTEM_RECORDS = [];
 

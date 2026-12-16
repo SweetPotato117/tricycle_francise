@@ -1,13 +1,3 @@
-  fetch('../controllers/notification.php', { credentials: 'same-origin' }).then(response => response.json()).then(result => {
-    const count = (result.notifications || []).filter(notification => !notification.isRead).length;
-    document.querySelectorAll('.notification-count').forEach(badge => { badge.textContent = count; badge.style.display = count ? 'flex' : 'none'; });
-  }).catch(() => {});
-  fetch('../controllers/pending.php', { credentials: 'same-origin' }).then(response => response.json()).then(result => {
-    const count = (result.groups || []).flatMap(group => group.requests || []).filter(request => request.status === 'Pending').length;
-    const badge = document.getElementById('navBadge');
-    if (badge) { badge.textContent = count; badge.style.display = count ? 'flex' : 'none'; }
-  }).catch(() => {});
-
   function setSubmitLoading(button, loading) {
     if (!button) return;
     if (loading) {

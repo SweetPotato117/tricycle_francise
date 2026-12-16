@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/franchise_management.css?v=2026101901">
-  <link rel="stylesheet" href="css/sidebar.css">
+  <link rel="stylesheet" href="css/sidebar.css?v=20261217-mobile-tabs">
 </head>
 <body>
 
@@ -198,36 +198,7 @@
 </div>
 
 <!-- mobile bottom nav -->
-<nav class="bottom-nav" aria-label="Quick navigation">
-  <a href="dashboard.html" class="bn-item">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-    Dashboard
-  </a>
-  <a href="driver_management.html" class="bn-item">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-    Drivers
-  </a>
-  <a href="tricycle_management.html" class="bn-item">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h6l3-8h4"/><path d="M9 9h4l2 8"/><path d="M9 9V6h3"/></svg>
-    Tricycles
-  </a>
-  <a href="pending.html" class="bn-item">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-    Pending
-  </a>
-  <a href="franchise_management.html" class="bn-item active" aria-current="page">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-    Franchise
-  </a>
-  <a href="notification.html" class="bn-item">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-    Alerts
-  </a>
-  <a href="account_manager.html" class="bn-item">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/><circle cx="18" cy="6" r="3" fill="none"/></svg>
-    Accounts
-  </a>
-</nav>
+<?php require __DIR__ . '/mobile_tabs.php'; ?>
 <!-- ===== ADD / EDIT FRANCHISE MODAL ===== -->
 <div class="modal-overlay" id="franchiseModalOverlay">
   <div class="modal">
@@ -341,8 +312,8 @@
   </div>
 </div>
 
-  <script src="js/franchise_management.js?v=2026101703"></script>
+  <script src="js/franchise_management.js?v=20261217-mobile-tabs"></script>
   <script src="../assets/official-header.js" defer></script>
-  <script src="js/navigation.js" defer></script>
+  <script src="js/navigation.js?v=20261217-mobile-tabs" defer></script>
 </body>
 </html>

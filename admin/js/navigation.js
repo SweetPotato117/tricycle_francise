@@ -3,14 +3,57 @@
   const overlay = document.getElementById('drawerOverlay');
   const opener = document.getElementById('hamburgerBtn');
   const mobile = window.matchMedia('(max-width: 860px)');
-  const background = document.querySelectorAll('.main, .bottom-nav');
+  const tabs = document.querySelector('.bottom-nav');
+  const currentTab = tabs.querySelector('[aria-current="page"]');
+  const background = [document.querySelector('.main'), tabs];
   const currentLink = sidebar.querySelector('[aria-current="page"]');
+  const screen = document.querySelector('meta[name="tricycle-admin-screen"]')?.content;
   const closeButton = document.createElement('button');
   closeButton.className = 'drawer-close';
   closeButton.type = 'button';
   closeButton.textContent = 'Close';
   closeButton.setAttribute('aria-label', 'Close navigation menu');
   sidebar.querySelector('.brand').append(closeButton);
+
+  // Workspace iframes start hidden and can be resized while a screen is open.
+  new ResizeObserver(() => {
+    if (tabs.clientWidth) currentTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }).observe(tabs);
+
+  const pendingCount = document.getElementById('navBadge');
+  const pendingTabCount = document.getElementById('mobilePendingBadge');
+  function syncPendingCount() {
+    pendingTabCount.textContent = pendingCount.textContent;
+    pendingTabCount.hidden = pendingCount.style.display === 'none' || Number(pendingCount.textContent) < 1;
+  }
+  if (pendingTabCount) {
+    new MutationObserver(syncPendingCount).observe(pendingCount, { childList: true, attributeFilter: ['style'] });
+    syncPendingCount();
+  }
+
+  function setBadgeCount(badge, count) {
+    badge.textContent = count;
+    badge.style.display = count ? 'flex' : 'none';
+  }
+
+  // Screens that already load these records keep their own badge updates.
+  if (screen && screen !== 'notification') {
+    fetch('../controllers/notification.php', { cache: 'no-store' }).then(async response => {
+      if (!response.ok) return;
+      const result = await response.json();
+      const count = (result.notifications || []).filter(notification => !notification.isRead).length;
+      document.querySelectorAll('.notification-count').forEach(badge => setBadgeCount(badge, count));
+    }).catch(() => {});
+  }
+
+  if (screen && !['dashboard', 'pending'].includes(screen)) {
+    fetch('../controllers/pending.php', { cache: 'no-store' }).then(async response => {
+      if (!response.ok) return;
+      const result = await response.json();
+      const count = (result.groups || []).flatMap(group => group.requests || []).filter(request => request.status === 'Pending').length;
+      setBadgeCount(pendingCount, count);
+    }).catch(() => {});
+  }
 
   function closeDrawer() {
     if (!sidebar.classList.contains('open')) return;

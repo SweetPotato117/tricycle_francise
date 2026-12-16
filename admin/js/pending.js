@@ -178,11 +178,8 @@
 
     const totalPending = allRequests.filter(r => r.status === 'Pending').length;
     const navBadge = document.getElementById('navBadge');
-    const bnBadge = document.getElementById('bnBadge');
     navBadge.textContent = totalPending;
     navBadge.style.display = totalPending > 0 ? 'flex' : 'none';
-    bnBadge.textContent = totalPending;
-    bnBadge.style.display = totalPending > 0 ? 'flex' : 'none';
   }
 
   function render() {
@@ -484,13 +481,3 @@
   });
 
   loadPendingRequests();
-
-  fetch('../controllers/notification.php', { credentials: 'same-origin' }).then(response => response.json()).then(result => {
-    const count = (result.notifications || []).filter(notification => !notification.isRead).length;
-    document.querySelectorAll('.notification-count').forEach(badge => { badge.textContent = count; badge.style.display = count ? 'flex' : 'none'; });
-  }).catch(() => {});
-  fetch('../controllers/pending.php', { credentials: 'same-origin' }).then(response => response.json()).then(result => {
-    const count = (result.groups || []).flatMap(group => group.requests || []).filter(request => request.status === 'Pending').length;
-    const badge = document.getElementById('navBadge');
-    if (badge) { badge.textContent = count; badge.style.display = count ? 'flex' : 'none'; }
-  }).catch(() => {});

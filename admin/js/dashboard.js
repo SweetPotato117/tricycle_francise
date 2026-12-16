@@ -1,7 +1,3 @@
-  fetch('../controllers/notification.php', { credentials: 'same-origin', cache: 'no-store' }).then(response => response.json()).then(result => {
-    const count = (result.notifications || []).filter(notification => !notification.isRead).length;
-    document.querySelectorAll('.notification-count').forEach(badge => { badge.textContent = count; badge.style.display = count ? 'flex' : 'none'; });
-  }).catch(() => {});
   const reportModal = document.getElementById('reportModal');
   const openReportModalBtn = document.getElementById('openReportModalBtn');
   const closeReportModalBtn = document.getElementById('closeReportModalBtn');

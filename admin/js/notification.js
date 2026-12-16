@@ -156,13 +156,10 @@
     document.getElementById('countDriver').textContent = notifications.filter(n => n.type === 'Driver').length;
 
     const unreadCount = notifications.filter(n => !n.isRead).length;
-    const bnBadge = document.getElementById('bnBadge');
     document.querySelectorAll('.notification-count').forEach(badge => {
       badge.textContent = unreadCount;
       badge.style.display = unreadCount > 0 ? 'flex' : 'none';
     });
-    bnBadge.textContent = unreadCount;
-    bnBadge.style.display = unreadCount > 0 ? 'flex' : 'none';
 
     markAllBtn.disabled = unreadCount === 0;
   }
@@ -283,8 +280,3 @@
   document.addEventListener('pointerdown', unlockNotificationSound, { once: true });
   document.addEventListener('keydown', unlockNotificationSound, { once: true });
   setInterval(() => loadNotifications({ announceNew: true }), 15000);
-  fetch('../controllers/pending.php', { credentials: 'same-origin' }).then(response => response.json()).then(result => {
-    const count = (result.groups || []).flatMap(group => group.requests || []).filter(request => request.status === 'Pending').length;
-    const badge = document.getElementById('navBadge');
-    if (badge) { badge.textContent = count; badge.style.display = count ? 'flex' : 'none'; }
-  }).catch(() => {});

@@ -579,11 +579,6 @@
 
   .drawer-overlay.open { display: block; }
 
-  /* ============ BOTTOM NAV (mobile only) ============ */
-  .bottom-nav {
-    display: none;
-  }
-
   /* ============================================= */
   /* ================ MOBILE VIEW ================= */
   /* ============================================= */
@@ -683,33 +678,6 @@
 
     .mini-card { padding: 16px; border-radius: 12px; }
 
-    /* Bottom tab bar replaces sidebar nav on mobile */
-    .bottom-nav {
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      background: var(--navy);
-      padding: 8px 4px 10px;
-      z-index: 30;
-      box-shadow: 0 -6px 18px rgba(0,0,0,0.2);
-    }
-
-    .bottom-nav .bn-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      color: #9AA5BD;
-      font-size: 10.5px;
-      font-weight: 500;
-      flex: 1;
-      padding: 4px 0;
-    }
-
-    .bottom-nav .bn-item.active { color: #fff; }
-    .bottom-nav .bn-item svg { opacity: 0.9; }
   }
 
   @media (min-width: 861px) {
